@@ -10,7 +10,7 @@ import { BudgetPacing } from '@/components/FocusDashboardClient';
 import { createClient } from '@/utils/supabase/server';
 import { updatePrepassBudget } from '../../actions';
 import { paramsFromSearch } from '@/services/analytics';
-import { fetchPrepassSegmentCrossover, fetchPrepassSegmentBudget, fetchPrepassSegmentExtras, fetchPrepassSegmentReport } from '@/services/prepass-segment-report';
+import { fetchPrepassSegmentCrossover, fetchPrepassSegmentBudget, fetchPrepassSegmentExtras, fetchPrepassSegmentMedia, fetchPrepassSegmentReport } from '@/services/prepass-segment-report';
 
 export default async function ReportingV2SmbPage({
   searchParams,
@@ -24,10 +24,12 @@ export default async function ReportingV2SmbPage({
   const { data: { user } } = await supabase.auth.getUser();
   const { data: profile } = user ? await supabase.from('profiles').select('role').eq('id', user.id).single() : { data: null };
   const isAdmin = profile?.role === 'super_admin' || profile?.role === 'agency';
-  const [data, comp, extras, budget, crossover, appDownloads] = await Promise.all([
+  const [data, comp, extras, compExtras, media, budget, crossover, appDownloads] = await Promise.all([
     fetchPrepassSegmentReport('SMB', params.start, params.end),
     fetchPrepassSegmentReport('SMB', params.compStart, params.compEnd),
     fetchPrepassSegmentExtras('SMB', params.start, params.end),
+    fetchPrepassSegmentExtras('SMB', params.compStart, params.compEnd),
+    fetchPrepassSegmentMedia('SMB', params.start, params.end),
     fetchPrepassSegmentBudget('SMB'),
     fetchPrepassSegmentCrossover('SMB', params.start, params.end),
     fetchPrepassAppDownloads(params.start, params.end, params.compStart, params.compEnd),
@@ -38,7 +40,7 @@ export default async function ReportingV2SmbPage({
       <FilterBar showChannel={false} />
       {budget && budget.budget > 0 && <BudgetPacing d={budget} isAdmin={isAdmin} updateBudget={updatePrepassBudget} />}
       {data ? (
-        <SegmentTab crossover={crossover} data={data} comp={comp} extras={extras} view={view} basePath="/dashboard/reporting-v2/smb" search={sp} />
+        <SegmentTab crossover={crossover} data={data} comp={comp} extras={extras} compExtras={compExtras} media={media} view={view} basePath="/dashboard/reporting-v2/smb" search={sp} />
       ) : (
         <section className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">This segment report is not available right now. Existing PrePass reports are unaffected.</section>
       )}

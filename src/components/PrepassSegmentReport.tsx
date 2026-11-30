@@ -2,7 +2,17 @@ import Link from 'next/link';
 import { cn, fmtNumber } from '@/lib/utils';
 import { classifyAbmCampaignType } from '@/services/prepass-platform-normalization';
 import PrepassSegmentTrend from '@/components/PrepassSegmentTrend';
-import type { SegmentCampaignRow, SegmentChannelRow, SegmentExtras, SegmentName, SegmentReportData } from '@/services/prepass-segment-report';
+import type { SegmentCampaignRow, SegmentChannelRow, SegmentExtras, SegmentMedia, SegmentName, SegmentReportData } from '@/services/prepass-segment-report';
+
+// Cost per MQL targets carried over from the original dashboard.
+const MQL_GOALS: Record<string, number> = { SMB: 65, ABM: 200, FD360: 125 };
+const mediaTotals = (ex?: SegmentExtras | null) => {
+  if (!ex || ex.platforms.length === 0) return null;
+  const spend = ex.platforms.reduce((a, x) => a + x.spend, 0);
+  const clicks = ex.platforms.reduce((a, x) => a + x.clicks, 0);
+  const impressions = ex.platforms.reduce((a, x) => a + x.impressions, 0);
+  return { spend, clicks, impressions, ctr: impressions > 0 ? (100 * clicks) / impressions : null, cpc: clicks > 0 ? spend / clicks : null };
+};
 
 export type SegmentView = 'cohort' | 'events';
 
@@ -105,7 +115,7 @@ export function ReconBlock({ data }: { data: SegmentReportData }) {
   );
 }
 
-export function SegmentTab({ data, comp, extras, view, basePath, search, crossover }: { crossover?: { counted_in: string; leads: number; mql: number; won: number }[]; data: SegmentReportData; comp?: SegmentReportData | null; extras?: SegmentExtras | null; view: SegmentView; basePath: string; search: Record<string, string | undefined> }) {
+export function SegmentTab({ data, comp, extras, compExtras, media, view, basePath, search, crossover }: { compExtras?: SegmentExtras | null; media?: SegmentMedia | null; crossover?: { counted_in: string; leads: number; mql: number; won: number }[]; data: SegmentReportData; comp?: SegmentReportData | null; extras?: SegmentExtras | null; view: SegmentView; basePath: string; search: Record<string, string | undefined> }) {
   const t = pick(data.totals, view);
   const tp = comp ? pick(comp.totals, view) : null;
   const spend = data.segment_spend;
@@ -135,6 +145,18 @@ export function SegmentTab({ data, comp, extras, view, basePath, search, crossov
     { label: 'Cost per closed won', cur: ratio(spend, t.won), prev: comp && tp ? ratio(comp.segment_spend, tp.won) : null, north: true },
   ];
   const callsPartial = data.window.start < data.calls_valid_from;
+  const mt = mediaTotals(extras);
+  const mtp = mediaTotals(compExtras);
+  const mediaCards = mt
+    ? [
+        { label: 'Impressions', value: fmtNumber(mt.impressions), cur: mt.impressions, prev: mtp ? mtp.impressions : null, lower: false },
+        { label: 'Clicks', value: fmtNumber(mt.clicks), cur: mt.clicks, prev: mtp ? mtp.clicks : null, lower: false },
+        { label: 'Click rate', value: mt.ctr != null ? `${mt.ctr.toFixed(2)}%` : '—', cur: mt.ctr, prev: mtp ? mtp.ctr : null, lower: false },
+        { label: 'Cost per click', value: mt.cpc != null ? `$${mt.cpc.toFixed(2)}` : '—', cur: mt.cpc, prev: mtp ? mtp.cpc : null, lower: true },
+      ]
+    : [];
+  const mqlGoal = MQL_GOALS[data.segment];
+  const mediaByLabel = new Map((media?.campaigns ?? []).map((c) => [c.label, c]));
 
   return (
     <div className="space-y-6">
@@ -168,6 +190,17 @@ export function SegmentTab({ data, comp, extras, view, basePath, search, crossov
         </article>
       </section>
 
+      {mediaCards.length > 0 && (
+        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {mediaCards.map((k) => (
+            <article key={k.label} className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">{k.label}</p>
+              <p className="mt-2 flex items-center text-2xl font-bold text-gray-950">{k.value}<Delta cur={k.cur} prev={k.prev} lowerBetter={k.lower} /></p>
+            </article>
+          ))}
+        </section>
+      )}
+
       <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
         <h2 className="text-lg font-semibold text-gray-950">Cost efficiency</h2>
         <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -175,6 +208,9 @@ export function SegmentTab({ data, comp, extras, view, basePath, search, crossov
             <div key={m.label} className={cn('rounded-2xl p-5', m.north ? 'border-2 border-brand-forest/25 bg-brand-forest/5' : 'bg-gray-50')}>
               <p className={cn('text-xs font-bold uppercase tracking-widest', m.north ? 'text-brand-forest' : 'text-gray-400')}>{m.label}{m.north && <span className="ml-2 rounded-full bg-brand-forest/10 px-1.5 py-0.5 text-[9px]">North Star</span>}</p>
               <p className="mt-2 flex items-center text-2xl font-bold text-gray-950">{m.cur != null ? money(m.cur) : '—'}<Delta cur={m.cur} prev={m.prev} lowerBetter /></p>
+              {m.label === 'Cost per MQL' && mqlGoal != null && (
+                <p className={cn('mt-1 text-xs font-semibold', m.cur != null && m.cur <= mqlGoal ? 'text-emerald-600' : 'text-amber-600')}>Goal {money(mqlGoal)}{m.cur != null ? (m.cur <= mqlGoal ? ' (on target)' : ' (above target)') : ''}</p>
+              )}
             </div>
           ))}
         </div>
@@ -226,7 +262,7 @@ export function SegmentTab({ data, comp, extras, view, basePath, search, crossov
         <div className="overflow-x-auto rounded-xl border border-gray-100">
           <table className="min-w-full divide-y divide-gray-100">
             <thead className="bg-gray-50">
-              <tr><Th left>Campaign</Th><Th>Spend</Th><Th>Leads</Th><Th>MQL</Th><Th>SQL</Th><Th>Won</Th><Th>Of which matched</Th><Th>Cost per MQL</Th><Th>Cost per won</Th><Th>Platform leads</Th><Th>Tagged in Marketo</Th></tr>
+              <tr><Th left>Campaign</Th><Th>Spend</Th><Th>Clicks</Th><Th>Impressions</Th><Th>Leads</Th><Th>Cost per lead</Th><Th>MQL</Th><Th>SQL</Th><Th>Won</Th><Th>Of which matched</Th><Th>Cost per MQL</Th><Th>Cost per won</Th><Th>Platform leads</Th><Th>Tagged in Marketo</Th></tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {rows.map((c: SegmentCampaignRow) => {
@@ -241,7 +277,7 @@ export function SegmentTab({ data, comp, extras, view, basePath, search, crossov
                       {c.label}
                       {!own && c.campaign_segment && <span className="ml-2 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">from a {c.campaign_segment} campaign</span>}
                     </Td>
-                    <Td>{own ? money(c.spend) : '—'}</Td><Td>{fmtNumber(c.leads)}</Td><Td>{fmtNumber(m.mql)}</Td><Td>{fmtNumber(m.sql)}</Td><Td>{fmtNumber(m.won)}</Td><Td>{matchedWon(c, view) > 0 ? fmtNumber(matchedWon(c, view)) : '—'}</Td>
+                    <Td>{own ? money(c.spend) : '—'}</Td><Td>{own && mediaByLabel.has(c.label) ? fmtNumber(mediaByLabel.get(c.label)!.clicks) : '—'}</Td><Td>{own && mediaByLabel.has(c.label) ? fmtNumber(mediaByLabel.get(c.label)!.impressions) : '—'}</Td><Td>{fmtNumber(c.leads)}</Td><Td>{own ? per(c.spend, c.leads) : '—'}</Td><Td>{fmtNumber(m.mql)}</Td><Td>{fmtNumber(m.sql)}</Td><Td>{fmtNumber(m.won)}</Td><Td>{matchedWon(c, view) > 0 ? fmtNumber(matchedWon(c, view)) : '—'}</Td>
                     <Td>{own ? per(c.spend, m.mql) : '—'}</Td><Td>{own ? per(c.spend, m.won) : '—'}</Td>
                     <Td>{pl && pl > 0 ? fmtNumber(pl) : (c.contact_actions ?? 0) > 0 ? `${fmtNumber(c.contact_actions ?? 0)} page events` : '—'}</Td>
                     <Td warn={warn}>{ratio != null ? `${Math.round(ratio * 100)}%` : '—'}</Td>
@@ -252,6 +288,24 @@ export function SegmentTab({ data, comp, extras, view, basePath, search, crossov
           </table>
         </div>
       </Card>
+
+      {media && media.products.filter((p) => p.spend > 0 || p.leads > 0 || p.e_won > 0).length > 1 && (
+        <Card title="By product" subtitle="Results by product line, from the product label on each campaign. People are counted under the product of the campaign they came from; people with no campaign match are under Other.">
+          <div className="overflow-x-auto rounded-xl border border-gray-100">
+            <table className="min-w-full divide-y divide-gray-100">
+              <thead className="bg-gray-50"><tr><Th left>Product</Th><Th>Spend</Th><Th>Clicks</Th><Th>Leads</Th><Th>MQL</Th><Th>SQL</Th><Th>Won</Th><Th>Cost per MQL</Th><Th>Cost per won</Th></tr></thead>
+              <tbody className="divide-y divide-gray-100">
+                {media.products.filter((p) => p.spend > 0 || p.leads > 0 || p.e_won > 0).map((p) => {
+                  const m = pick(p, view);
+                  return (
+                    <tr key={p.product}><Td left strong>{p.product}</Td><Td>{money(p.spend)}</Td><Td>{fmtNumber(p.clicks)}</Td><Td>{fmtNumber(p.leads)}</Td><Td>{fmtNumber(m.mql)}</Td><Td>{fmtNumber(m.sql)}</Td><Td>{fmtNumber(m.won)}</Td><Td>{per(p.spend, m.mql)}</Td><Td>{per(p.spend, m.won)}</Td></tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
 
       {isAbm && (() => {
         const groups = new Map<string, { spend: number; leads: number; mql: number; sql: number; won: number }>();

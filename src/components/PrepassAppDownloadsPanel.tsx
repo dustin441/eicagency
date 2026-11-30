@@ -8,23 +8,25 @@ export default function PrepassAppDownloadsPanel({ data }: { data: AppDownloads 
   if (!data) return null;
   const c = data.current;
   const p = data.previous;
-  const downloads = c.extensionDownloads + c.campaignConversions;
-  const prevDownloads = p.extensionDownloads + p.campaignConversions;
+  // Downloads are the Google app extension's count, the same definition the original dashboard used.
+  // The app campaign's "conversions" can include in-app actions, so it is shown separately and not added in.
+  const downloads = c.extensionDownloads;
+  const prevDownloads = p.extensionDownloads;
   const spend = c.extensionSpend + c.campaignSpend + c.metaSpend;
   const prevSpend = p.extensionSpend + p.campaignSpend + p.metaSpend;
   if (downloads === 0 && spend === 0 && c.lpLeads === 0) return null;
-  const cpd = downloads > 0 ? c.extensionSpend + c.campaignSpend : null;
+  const cpd = downloads > 0 ? c.extensionSpend : null;
 
   const tiles = [
-    { label: 'Downloads from ads', value: fmtNumber(downloads), note: change(downloads, prevDownloads) ?? 'Google app extension plus Google app campaign' },
+    { label: 'Downloads from ads', value: fmtNumber(downloads), note: change(downloads, prevDownloads) ?? 'Downloads reported by the Google app extension' },
     { label: 'App ad spend', value: money(spend), note: change(spend, prevSpend) ?? 'Google extension, Google app campaign, Meta app retargeting' },
-    { label: 'Google cost per download', value: cpd !== null ? `$${(cpd / downloads).toFixed(2)}` : '—', note: 'Google spend only; Meta app campaign reports clicks, not downloads' },
+    { label: 'Cost per download', value: cpd !== null ? `$${(cpd / downloads).toFixed(2)}` : '—', note: 'App extension spend divided by its downloads' },
     { label: 'Leads from the app landing page', value: fmtNumber(c.lpLeads), note: change(c.lpLeads, p.lpLeads) ?? `${c.lpMqls} MQL, ${c.lpSqls} SQL, ${c.lpWon} closed won in the period` },
   ];
 
   const rows = [
     { name: 'Google app extension (on search campaigns)', spend: c.extensionSpend, clicks: c.extensionClicks, results: c.extensionDownloads, label: 'downloads' },
-    { name: 'Google app campaign (Android downloads)', spend: c.campaignSpend, clicks: c.campaignClicks, results: c.campaignConversions, label: 'conversions' },
+    { name: 'Google app campaign (Android), conversions may include in-app actions', spend: c.campaignSpend, clicks: c.campaignClicks, results: c.campaignConversions, label: 'conversions' },
     { name: 'Meta app download retargeting', spend: c.metaSpend, clicks: c.metaClicks, results: null, label: '' },
   ];
 

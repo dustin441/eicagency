@@ -8,33 +8,33 @@ export default function PrepassAppDownloadsPanel({ data }: { data: AppDownloads 
   if (!data) return null;
   const c = data.current;
   const p = data.previous;
-  // Downloads are the Google app extension's count, the same definition the original dashboard used.
-  // The app campaign's "conversions" can include in-app actions, so it is shown separately and not added in.
-  const downloads = c.extensionDownloads;
-  const prevDownloads = p.extensionDownloads;
+  // Real Play Store downloads come from the Google app campaign (its conversion action is "Download Google Play").
+  // The app extension's "conversions" are phone calls and web leads Google credits to that extension, not downloads.
+  const downloads = c.campaignConversions;
+  const prevDownloads = p.campaignConversions;
   const spend = c.extensionSpend + c.campaignSpend + c.metaSpend;
   const prevSpend = p.extensionSpend + p.campaignSpend + p.metaSpend;
   if (downloads === 0 && spend === 0 && c.lpLeads === 0) return null;
-  const cpd = downloads > 0 ? c.extensionSpend : null;
+  const cpd = downloads > 0 ? c.campaignSpend : null;
 
   const tiles = [
-    { label: 'Downloads from ads', value: fmtNumber(downloads), note: change(downloads, prevDownloads) ?? 'Downloads reported by the Google app extension' },
+    { label: 'Play Store downloads from ads', value: fmtNumber(downloads), note: change(downloads, prevDownloads) ?? 'Google app campaign, conversion action Download Google Play' },
     { label: 'App ad spend', value: money(spend), note: change(spend, prevSpend) ?? 'Google extension, Google app campaign, Meta app retargeting' },
-    { label: 'Cost per download', value: cpd !== null ? `$${(cpd / downloads).toFixed(2)}` : '—', note: 'App extension spend divided by its downloads' },
+    { label: 'Cost per Play download', value: cpd !== null ? `$${(cpd / downloads).toFixed(2)}` : '—', note: 'Google app campaign spend divided by its downloads' },
     { label: 'Leads from the app landing page', value: fmtNumber(c.lpLeads), note: change(c.lpLeads, p.lpLeads) ?? `${c.lpMqls} MQL, ${c.lpSqls} SQL, ${c.lpWon} closed won in the period` },
   ];
 
   const rows = [
-    { name: 'Google app extension (on search campaigns)', spend: c.extensionSpend, clicks: c.extensionClicks, results: c.extensionDownloads, label: 'downloads' },
-    { name: 'Google app campaign (Android), conversions may include in-app actions', spend: c.campaignSpend, clicks: c.campaignClicks, results: c.campaignConversions, label: 'conversions' },
-    { name: 'Meta app download retargeting', spend: c.metaSpend, clicks: c.metaClicks, results: null, label: '' },
+    { name: 'Google app campaign (Android)', spend: c.campaignSpend, clicks: c.campaignClicks, results: c.campaignConversions, note: 'Play Store downloads' },
+    { name: 'Google app extension (on search ads)', spend: c.extensionSpend, clicks: c.extensionClicks, results: c.extensionDownloads, note: 'calls and web leads Google credits to it, not downloads' },
+    { name: 'Meta app download retargeting', spend: c.metaSpend, clicks: c.metaClicks, results: null, note: '' },
   ];
 
   return (
     <section className="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm sm:p-6">
       <h2 className="text-lg font-semibold text-gray-950">Mobile app downloads</h2>
       <p className="mt-1 max-w-3xl text-sm leading-6 text-gray-500">
-        Downloads reported by Google Ads, with the spend behind them. These are ad-platform counts, not people matched to Marketo. Closed won from app signups is on the Sales Overview tab (Online Enrollment).
+        Play Store downloads reported by Google Ads for the app campaign, with the spend behind them. These are ad-platform counts, not people matched to Marketo. Closed won from app signups is on the Sales Overview tab (Online Enrollment).
       </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {tiles.map((x) => (
@@ -52,7 +52,7 @@ export default function PrepassAppDownloadsPanel({ data }: { data: AppDownloads 
               <th className="py-2 pr-3 font-semibold">Source</th>
               <th className="py-2 pr-3 text-right font-semibold">Spend</th>
               <th className="py-2 pr-3 text-right font-semibold">Clicks</th>
-              <th className="py-2 text-right font-semibold">Downloads</th>
+              <th className="py-2 text-right font-semibold">Results</th>
             </tr>
           </thead>
           <tbody>
@@ -61,7 +61,7 @@ export default function PrepassAppDownloadsPanel({ data }: { data: AppDownloads 
                 <td className="py-2 pr-3 text-gray-800">{r.name}</td>
                 <td className="py-2 pr-3 text-right tabular-nums">{money(r.spend)}</td>
                 <td className="py-2 pr-3 text-right tabular-nums">{fmtNumber(r.clicks)}</td>
-                <td className="py-2 text-right tabular-nums">{r.results === null ? 'not reported' : fmtNumber(r.results)}</td>
+                <td className="py-2 text-right tabular-nums">{r.results === null ? 'not reported' : fmtNumber(r.results)}{r.note ? <span className="block text-[11px] font-normal text-gray-500">{r.note}</span> : null}</td>
               </tr>
             ))}
           </tbody>

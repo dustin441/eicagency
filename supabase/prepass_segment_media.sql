@@ -1,0 +1,5 @@
+-- Product performance and per-campaign clicks/impressions for the V2 segment tabs. Read-only.
+-- Applied as migration "prepass_segment_media_products". Rollback: drop function public.prepass_segment_media(text, date, date);
+-- Returns {products: [{product, spend, clicks, impressions, leads, c_*, e_*}], campaigns: [{label, clicks, impressions}]}.
+-- Product comes from the "Product" column on meta_campaigns / google_campaigns; people are placed by their campaign label.
+-- Run: select public.prepass_segment_media('SMB', '2026-10-31', '2026-11-29');

@@ -88,6 +88,28 @@ export async function fetchPrepassSegmentExtras(segment: SegmentName, start: str
   }
 }
 
+export type SegmentProductRow = SegmentCounts & { product: string; spend: number; clicks: number; impressions: number };
+export type SegmentMedia = { products: SegmentProductRow[]; campaigns: { label: string; clicks: number; impressions: number }[] };
+
+const cachedMedia = unstable_cache(
+  async (segment: string, start: string, end: string) => {
+    const { data, error } = await createServerSupabaseClient().rpc('prepass_segment_media', { p_segment: segment, p_start: start, p_end: end });
+    if (error || data == null) throw new Error(error?.message ?? 'empty result');
+    return data as unknown;
+  },
+  ['prepass-segment-media-v1'],
+  { revalidate: 1800, tags: ['prepass-segment-report'] },
+);
+
+/** Results by product line, and clicks and impressions per campaign, for one segment. */
+export async function fetchPrepassSegmentMedia(segment: SegmentName, start: string, end: string): Promise<SegmentMedia | null> {
+  try {
+    return (await cachedMedia(segment, start, end)) as SegmentMedia;
+  } catch {
+    return null;
+  }
+}
+
 // ── Budget pacing: this month's spend by platform against the editable monthly budget ──
 export type SegmentBudget = {
   focus: string;

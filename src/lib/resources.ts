@@ -1,4 +1,5 @@
 import resources from '@/content/resources.json';
+import { clientsWhiteLabelAdsReadyResource } from '@/content/clients-white-label-ads-ready';
 import { hiringVsWhiteLabelResource } from '@/content/hiring-vs-white-label-paid-media';
 import { whiteLabelConsiderationsResource } from '@/content/white-label-considerations';
 import { referralVsWhiteLabelResource } from '@/content/referral-vs-white-label-paid-media';
@@ -354,6 +355,7 @@ function applyResourceBodyReplacements(
 }
 
 export const resourcePosts: ResourcePost[] = [
+  { ...clientsWhiteLabelAdsReadyResource, categories: [...clientsWhiteLabelAdsReadyResource.categories], relatedSlugs: [...clientsWhiteLabelAdsReadyResource.relatedSlugs] },
   googleAdsWhiteLabelResourcePost,
   { ...referralVsWhiteLabelResource, categories: [...referralVsWhiteLabelResource.categories], relatedSlugs: [...referralVsWhiteLabelResource.relatedSlugs] },
   { ...whiteLabelConsiderationsResource, categories: [...whiteLabelConsiderationsResource.categories], relatedSlugs: [...whiteLabelConsiderationsResource.relatedSlugs] },

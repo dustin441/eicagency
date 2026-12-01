@@ -4,8 +4,8 @@ export const clientsWhiteLabelAdsReadyResource = {
   slug: 'clients-white-label-ads-ready',
   description:
     'Before onboarding a client for paid ads, check these five areas: offer, budget, creative, tracking, and follow-up. A practical checklist for agency owners.',
-  publishedAt: '2026-11-20T12:00:00.000Z',
-  updatedAt: '2026-11-20T12:00:00.000Z',
+  publishedAt: '2026-12-01T12:00:00.000Z',
+  updatedAt: '2026-12-01T12:00:00.000Z',
   imageUrl: '/resources/assets/clients-white-label-ads-ready.svg',
   imageAltText: 'Is your client ready for paid ads? A five-point readiness checklist for agency owners',
   categories: [],

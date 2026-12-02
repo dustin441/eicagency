@@ -1,5 +1,9 @@
 # Agent Rules
 
+## PrePass Reporting v2 (read this for any PrePass work)
+
+How v2 is built, how credit works, how to run and QA it, and why decisions were made: [docs/prepass-reporting-v2/README.md](docs/prepass-reporting-v2/README.md). Short brief for any AI model answering questions from the data: [docs/prepass-reporting-v2/agent-brief.md](docs/prepass-reporting-v2/agent-brief.md). Any change to credit order, segment rules, the campaign map rules, schedules or object names must update those docs in the same pull request, then run `docs/prepass-reporting-v2/verify-docs.sql`. These files are plain markdown and are mirrored automatically into the database table `prepass_v2_docs` after each merge to `main`.
+
 ## Next.js Version Warning
 
 This project runs **Next.js 16.2.2** — not the version in your training data. Key breaking changes:
@@ -11,6 +15,7 @@ This project runs **Next.js 16.2.2** — not the version in your training data. 
 
 ## Data Layer Rules
 
+- **Exception: PrePass Reporting v2** (`/dashboard/reporting-v2`, `src/services/prepass-segment-report.ts`, `supabase/prepass_*`). It does **not** use `master_marketing_performance`. It reads database functions and the `mk` Marketo mirror, and uses the raw `meta_campaigns` and `google_campaigns` for spend. The MMP and enrollment rules below apply to the other dashboards. Before touching anything PrePass v2, read [docs/prepass-reporting-v2/README.md](docs/prepass-reporting-v2/README.md); any model or person that answers questions from the v2 data should load [docs/prepass-reporting-v2/agent-brief.md](docs/prepass-reporting-v2/agent-brief.md) first.
 - **Never use the anon Supabase client for analytics data.** Always use `createServerSupabaseClient()` from `src/lib/supabase-server.ts` (service role key). Use `utils/supabase/server.ts` only for auth session checks.
 - **All analytics queries belong in `src/services/analytics.ts`.** No Supabase queries in components or pages.
 - **`master_marketing_performance` (MMP) is the primary analytics table.** All spend, impressions, clicks, leads, MQL, SQL, and Won metrics must come from MMP. It has `focus`, `platform`, and `date` columns for proper filtering. Do not use `google_campaigns` or `meta_campaigns` for top-level metrics.

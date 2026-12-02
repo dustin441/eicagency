@@ -1,3 +1,5 @@
+> **SUPERSEDED (2026-12-02).** This describes an abandoned design (full-population snapshots, `prepass_marketo_mirror_*` tables, "incremental exports are forbidden"). The live system loads Marketo incrementally into the `mk` schema. Read [docs/prepass-reporting-v2/README.md](prepass-reporting-v2/README.md) instead. Kept only for history.
+
 # PrePass Marketo Mirror Operations
 
 ## Ownership and invariant

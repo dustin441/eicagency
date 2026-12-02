@@ -1,0 +1,40 @@
+-- Run in the Supabase SQL editor (project hdaftbqteexugqakgdbx) after changing v2.
+-- Each query says what the docs claim. If the answer differs, fix the doc (or the database).
+
+-- 1. The credit tiers exist in mk.mv_person_assign (docs: tag, Meta lead form, enrollment, call, Google click ID)
+select count(*) filter (where via_meta) via_meta, count(*) filter (where via_enroll) via_enroll,
+       count(*) filter (where via_call) via_call, count(*) filter (where via_gclid) via_gclid
+from mk.mv_person_assign;
+
+-- 2. Objects the docs name must exist (every row should say true)
+select name, to_regclass(name) is not null as exists_now from (values
+  ('mk.person'), ('mk.person_clickid'), ('mk.mv_person_assign'), ('mk.mv_ad_unidentified'), ('mk.mv_meta_lead_match'),
+  ('public.prepass_campaign_map'), ('public.prepass_gclid_campaign'), ('public.prepass_self_enrollment_attribution_queue'),
+  ('public.prepass_v2_segment_daily'), ('public.prepass_v2_campaign_monthly'), ('public.prepass_v2_data_status'),
+  ('public.prepass_v2_ads_overall_daily'), ('public.prepass_v2_unidentified_daily'), ('public.prepass_enrollment_capture_by_path')
+) t(name);
+
+-- 3. The nightly refresh order the docs list (docs: ..., mv_person_assign, mv_ad_unidentified, mv_stage_nurture)
+select position('mv_ad_unidentified' in pg_get_functiondef('mk.refresh_summaries'::regproc)) > 0 as refresh_includes_unidentified,
+       position('refresh_person_clickid' in pg_get_functiondef('mk.refresh_summaries'::regproc)) > 0 as refresh_includes_clickid;
+
+-- 4. Invariants (docs: qa-and-health.md). Both numbers must be equal and the last two 0.
+select (select sum(closed_won) from public.prepass_v2_segment_daily where day >= current_date-30 and day < current_date) segment_rows_incl_unidentified,
+       (select sum(identified_closed_won + unidentified_closed_won) from public.prepass_v2_ads_overall_daily where day >= current_date-30 and day < current_date) overall_view,
+       (select count(*) from mk.mv_ad_unidentified u join mk.mv_person_assign a using(id) where a.segment is not null) overlap_with_credited,
+       (select count(*) - count(distinct id) from mk.mv_ad_unidentified) duplicate_ids;
+
+-- 5. Product lines docs say live inside SMB
+select product, segment, count(*) map_rows from public.prepass_campaign_map where status <> 'rejected' and product is not null group by 1,2 order by 1,2;
+
+-- 6. Click-ID guard (docs: 'null' and other placeholders never count). Must return false.
+select mk.valid_clickid('null') as null_text_counts, mk.valid_clickid('abc') as short_counts;
+
+-- 7. Hermes views carry ADS_UNIDENTIFIED (docs: yes)
+select count(*) > 0 as hermes_view_has_unidentified from public.prepass_v2_segment_daily where segment = 'ADS_UNIDENTIFIED';
+
+-- 8. Placeholder trigger on the capture queue is in place
+select count(*) = 1 as trigger_present from pg_trigger where tgname = 'prepass_clean_attribution_before' and not tgisinternal;
+
+-- 9. Scheduled jobs inside Supabase (docs list two pg_cron jobs; the Marketo load and refresh are on the VPS)
+select jobname, schedule, active from cron.job order by 1;

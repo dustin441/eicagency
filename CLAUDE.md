@@ -15,6 +15,14 @@ Recent NSI warehouse additions also include:
 - `public.nsi_revenue` for monthly campaign revenue / spend / ROAS imports
 - source file currently loaded: `NSI (DUD)(Delete this if seen) - Revenue (5).csv`
 
+## PrePass Reporting v2 Handoff
+
+For how PrePass Reporting v2 is built (Marketo mirror, credit logic, enrollment capture, Google click-ID lookup, dashboard, Hermes access, runbooks, QA, decisions and known gaps), read:
+
+- [docs/prepass-reporting-v2/README.md](docs/prepass-reporting-v2/README.md)
+
+Read it before changing anything PrePass. Any change to credit order, segment rules, the campaign map rules, schedules or object names must update the matching file in that folder in the same pull request, then run `docs/prepass-reporting-v2/verify-docs.sql`. `docs/prepass-marketo-mirror-operations.md` is superseded.
+
 ## What This Is
 
 EIC Agency is a B2B performance marketing agency. This codebase is their internal + client-facing platform:

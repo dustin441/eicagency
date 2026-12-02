@@ -174,6 +174,34 @@ export async function fetchPrepassFd360Quality(start: string, end: string): Prom
   }
 }
 
+// ── Ad results we can tell came from ads (click ID or paid UTM source) but cannot tie to a campaign or segment ──
+export type UnidentifiedAdsRow = { platform: string; leads: number; c_mql: number; c_sql: number; c_won: number; e_mql: number; e_sql: number; e_won: number };
+export type UnidentifiedAds = {
+  window: { start: string; end: string };
+  totals: Omit<UnidentifiedAdsRow, 'platform'>;
+  by_platform: UnidentifiedAdsRow[];
+  /** Lead source says Advertisement and nothing else: shown as a note, never added to ad totals. */
+  possible: { e_won: number; c_won: number };
+};
+
+const cachedUnidentified = unstable_cache(
+  async (start: string, end: string) => {
+    const { data, error } = await createServerSupabaseClient().rpc('prepass_unidentified_ads', { p_start: start, p_end: end });
+    if (error || data == null) throw new Error(error?.message ?? 'empty result');
+    return data as unknown;
+  },
+  ['prepass-unidentified-ads-v1'],
+  { revalidate: 1800, tags: ['prepass-segment-report'] },
+);
+
+export async function fetchPrepassUnidentifiedAds(start: string, end: string): Promise<UnidentifiedAds | null> {
+  try {
+    return (await cachedUnidentified(start, end)) as UnidentifiedAds;
+  } catch {
+    return null;
+  }
+}
+
 // ── How much of online enrollment can be tied to a campaign ──
 export type EnrollmentTracking = { enrollments: number; captured: number; with_source_data: number; credited: number; won: number; won_credited: number };
 

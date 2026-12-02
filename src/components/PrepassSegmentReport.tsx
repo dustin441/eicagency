@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { cn, fmtNumber } from '@/lib/utils';
 import { classifyAbmCampaignType } from '@/services/prepass-platform-normalization';
 import PrepassSegmentTrend from '@/components/PrepassSegmentTrend';
-import type { SegmentCampaignRow, SegmentChannelRow, SegmentExtras, SegmentMedia, SegmentName, SegmentReportData } from '@/services/prepass-segment-report';
+import type { SegmentCampaignRow, SegmentChannelRow, SegmentExtras, SegmentMedia, SegmentName, SegmentReportData, UnidentifiedAds } from '@/services/prepass-segment-report';
 
 // Cost per MQL targets carried over from the original dashboard.
 const MQL_GOALS: Record<string, number> = { SMB: 65, ABM: 200, FD360: 125 };
@@ -406,9 +406,16 @@ export function SegmentTab({ data, comp, extras, compExtras, media, view, basePa
 
 const SEG_ORDER: SegmentName[] = ['SMB', 'ABM', 'FD360'];
 
-export function SegmentOverview({ reports, base }: { reports: Partial<Record<SegmentName, SegmentReportData | null>>; base: string }) {
+export function SegmentOverview({ reports, base, unidentified }: { reports: Partial<Record<SegmentName, SegmentReportData | null>>; base: string; unidentified?: UnidentifiedAds | null }) {
   const any = SEG_ORDER.map((s) => reports[s]).find(Boolean);
   if (!any) return null;
+  const segs = SEG_ORDER.map((s) => reports[s]).filter((r): r is SegmentReportData => !!r);
+  const sum = (f: (r: SegmentReportData) => number) => segs.reduce((a, r) => a + f(r), 0);
+  const segSpend = sum((r) => r.segment_spend);
+  const u = unidentified?.totals;
+  const totalWonE = sum((r) => r.totals.e_won) + (u?.e_won ?? 0);
+  const totalWonC = sum((r) => r.totals.c_won) + (u?.c_won ?? 0);
+  const byPlatform = (name: string) => unidentified?.by_platform.find((p) => p.platform === name);
   return (
     <div className="space-y-6">
       <Card title="Three segments, one count" subtitle="Every person sits in exactly one segment, so the rows add up. Closed won is shown both ways: stages in the period, and people who signed up in the period.">
@@ -429,9 +436,31 @@ export function SegmentOverview({ reports, base }: { reports: Partial<Record<Seg
                   </tr>
                 );
               })}
+              {u && (
+                <tr className="bg-amber-50/40">
+                  <Td left strong>Ads, campaign not identified</Td>
+                  <Td>—</Td><Td>{fmtNumber(u.leads)}</Td><Td>{fmtNumber(u.e_mql)}</Td><Td>{fmtNumber(u.e_sql)}</Td>
+                  <Td>{fmtNumber(u.e_won)}</Td><Td>{fmtNumber(u.c_won)}</Td><Td>—</Td>
+                </tr>
+              )}
+              {u && (
+                <tr className="border-t-2 border-gray-200 bg-gray-50">
+                  <Td left strong>All ads</Td>
+                  <Td strong>{money(segSpend)}</Td><Td strong>{fmtNumber(sum((r) => r.totals.leads) + u.leads)}</Td>
+                  <Td strong>{fmtNumber(sum((r) => r.totals.e_mql) + u.e_mql)}</Td><Td strong>{fmtNumber(sum((r) => r.totals.e_sql) + u.e_sql)}</Td>
+                  <Td strong>{fmtNumber(totalWonE)}</Td><Td strong>{fmtNumber(totalWonC)}</Td><Td strong>{per(segSpend, totalWonE)}</Td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
+        {u && (
+          <p className="mt-3 text-xs leading-5 text-gray-600">
+            &ldquo;Ads, campaign not identified&rdquo; counts people who carry a Google or Meta click ID or a paid ad source but cannot be tied to a campaign or segment. They are included in All ads and are not in any segment row.
+            {' '}By source: Google {fmtNumber(byPlatform('Google')?.e_won ?? 0)}, Meta {fmtNumber(byPlatform('Meta')?.e_won ?? 0)}, both signals {fmtNumber(byPlatform('Mixed')?.e_won ?? 0)}, other {fmtNumber((byPlatform('Bing')?.e_won ?? 0) + (byPlatform('LinkedIn')?.e_won ?? 0))} (wins in the period).
+            {unidentified && unidentified.possible.e_won > 0 && ` Not counted: ${fmtNumber(unidentified.possible.e_won)} more wins whose only ad hint is a lead source of Advertisement.`}
+          </p>
+        )}
         <p className="mt-3 text-xs text-gray-500">Marketo data through {dataThrough(any.data_through)}. Wins include those matched through Google ad phone calls (caller numbers are recorded from Aug 2026).</p>
       </Card>
     </div>

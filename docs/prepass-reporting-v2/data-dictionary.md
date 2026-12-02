@@ -42,6 +42,7 @@ Project: Supabase "PrePass Ad Assistant" (`hdaftbqteexugqakgdbx`). Everything be
 | `prepass_v2_unidentified_daily` | view | Unidentified ads by day, platform and confidence |
 | `prepass_v2_ads_overall_daily` | view | Spend, identified and unidentified counts per day (all-ads tie-out) |
 | `prepass_v2_data_status` | view | Freshness stamps and plain-language usage notes for agents |
+| `prepass_v2_docs` | table | Plain-text mirror of this documentation folder (`slug`, `title`, `sort`, `body`), written by a GitHub Action after each merge to `main`. Read-only for agents through the proxy once it is in the allow-list |
 | `prepass_integrity_log`, `prepass_integrity_issues` | tables | Nightly check results and open issues (ClickUp tasks are created from open issues) |
 | `prepass_sales_readout`, `prepass_sales_notes`, `prepass_weekly_readout`, `prepass_monthly_readout` | tables | Written summaries shown or sent by the dashboard and n8n |
 | Functions used by the dashboard | | `prepass_segment_report`, `prepass_segment_extras`, `prepass_segment_media`, `prepass_segment_platform_spend`, `prepass_segment_crossover`, `prepass_unidentified_ads`, `prepass_fd360_quality`, `prepass_enrollment_tracking`, `prepass_sales_overview`, `prepass_sales_yoy`, `prepass_stage_journey`, `prepass_email_touchpoints`, `prepass_conversion_paths`, `prepass_call_campaigns`, `prepass_opportunity_paths`, `prepass_sales_focus_facts`, `prepass_v2_health` |

@@ -12,6 +12,7 @@ Marketo is the source of truth for people and their lifecycle dates (lead, MQL, 
 
 | File | Read it when you need to know |
 |---|---|
+| [agent-brief.md](agent-brief.md) | A one-page brief any AI model can load before answering questions from the data (definitions, how to compute common answers, what not to claim) |
 | [architecture.md](architecture.md) | What runs where, on what schedule, and which credentials it uses (names only, never values) |
 | [attribution-logic.md](attribution-logic.md) | Exactly how a person gets credited to a segment, campaign, product, or "unidentified ads" |
 | [enrollment-capture.md](enrollment-capture.md) | How self-enrollment ad tracking works (GTM, n8n, queue, Marketo) and the Google click-ID lookup |
@@ -44,7 +45,7 @@ Marketo is the source of truth for people and their lifecycle dates (lead, MQL, 
 
 ## Keeping this current
 
-- Any change to credit order, segment rules, the campaign map rules, schedules, or object names must update the matching file here in the same pull request. `CLAUDE.md` points every Claude session at this folder.
+- Any change to credit order, segment rules, the campaign map rules, schedules, or object names must update the matching file here in the same pull request. `AGENTS.md` (the tool-neutral instruction file, also imported by `CLAUDE.md`) points every human, Claude session and other AI tool at this folder, and a GitHub Action mirrors these files into the database table `prepass_v2_docs` after each merge to `main`, which is how Hermes agents running any model can read them.
 - After changes, run the queries in `verify-docs.sql`. If an answer differs from what a file says, fix the file.
 - Put "why" in decisions-and-lessons.md with the date. Put open problems in known-gaps.md and remove them when fixed.
 - Database objects carry short comments pointing back to these files.

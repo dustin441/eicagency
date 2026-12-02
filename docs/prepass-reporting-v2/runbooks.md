@@ -100,3 +100,13 @@ Open `https://app-ab69.marketo.com/leadDatabase/loadLeadDetail?leadId=<id>&acces
 - Marketo's Smart List "Reporting v2 | Full Marketo Snapshot" (about 640,000 people) does not open in the browser; use All People search or the lead detail URL.
 - Marketo bulk export quota 500 MB per day is shared. Always pin end dates on back-fills.
 - Browser automation cannot reach an incognito window unless the extension is allowed there and signed in.
+
+## 13. How the documentation reaches every model (and how to keep it in sync)
+
+- The markdown in this folder is the source of truth. `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it) points tools at it.
+- After each merge to `main` that touches this folder, the GitHub Action `sync-prepass-v2-docs.yml` runs `scripts/sync-prepass-v2-docs.mjs`, which upserts every page into `public.prepass_v2_docs` and removes pages deleted from the repo.
+- One-time setup: add repository secrets `PREPASS_SUPABASE_URL` and `PREPASS_SUPABASE_SERVICE_ROLE_KEY` (PrePass Ad Assistant project; use a rotated key). Then run the workflow once from the Actions tab ("Run workflow").
+- One-time proxy step so Hermes can read it: on the adops server, add `prepass_v2_docs` to `ALLOWED_TABLES` in `/docker/hermes-prepass-readonly/.env` and restart the proxy (Hostinger hPanel console).
+- Hermes skill wording that works for any model (put it in the `prepass-v2-reporting` skill or the agent's system prompt): "Before answering anything about PrePass reporting, read `prepass_v2_docs` where slug = `agent-brief`, then `prepass_v2_data_status`. For rules and logic read the pages named in the brief. If a page and the data disagree, say so and create a ClickUp task for Dustin. Never edit data."
+- Check the mirror is current: `select slug, source_commit, updated_at from prepass_v2_docs order by sort;` and compare `source_commit` with the latest commit on `main` that touched `docs/prepass-reporting-v2`.
+- Run locally without writing: `node scripts/sync-prepass-v2-docs.mjs --dry-run`.

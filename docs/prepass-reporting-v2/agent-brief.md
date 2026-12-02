@@ -15,7 +15,6 @@ Three views (read-only). Check freshness first.
 | `prepass_v2_data_status` | One row: when Marketo last loaded, how far spend is loaded, open issues, and usage notes. Read `notes` before answering |
 | `prepass_v2_segment_daily` | By day and segment: `spend, clicks, impressions, leads, mqls, sqls, closed_won` |
 | `prepass_v2_campaign_monthly` | By month, segment and campaign with the same columns |
-| `prepass_v2_docs` (if available to you) | These documentation pages. Columns `slug, title, body` |
 
 Segments: `SMB`, `ABM`, `FD360`, and `ADS_UNIDENTIFIED`.
 

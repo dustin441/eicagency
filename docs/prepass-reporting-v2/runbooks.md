@@ -101,12 +101,12 @@ Open `https://app-ab69.marketo.com/leadDatabase/loadLeadDetail?leadId=<id>&acces
 - Marketo bulk export quota 500 MB per day is shared. Always pin end dates on back-fills.
 - Browser automation cannot reach an incognito window unless the extension is allowed there and signed in.
 
-## 13. How the documentation reaches every model (and how to keep it in sync)
+## 13. Ownership and monthly QA (no extra keys, no sync jobs)
 
-- The markdown in this folder is the source of truth. `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it) points tools at it.
-- After each merge to `main` that touches this folder, the GitHub Action `sync-prepass-v2-docs.yml` runs `scripts/sync-prepass-v2-docs.mjs`, which upserts every page into `public.prepass_v2_docs` and removes pages deleted from the repo.
-- One-time setup: add repository secrets `PREPASS_SUPABASE_URL` and `PREPASS_SUPABASE_SERVICE_ROLE_KEY` (PrePass Ad Assistant project; use a rotated key). Then run the workflow once from the Actions tab ("Run workflow").
-- One-time proxy step so Hermes can read it: on the adops server, add `prepass_v2_docs` to `ALLOWED_TABLES` in `/docker/hermes-prepass-readonly/.env` and restart the proxy (Hostinger hPanel console).
-- Hermes skill wording that works for any model (put it in the `prepass-v2-reporting` skill or the agent's system prompt): "Before answering anything about PrePass reporting, read `prepass_v2_docs` where slug = `agent-brief`, then `prepass_v2_data_status`. For rules and logic read the pages named in the brief. If a page and the data disagree, say so and create a ClickUp task for Dustin. Never edit data."
-- Check the mirror is current: `select slug, source_commit, updated_at from prepass_v2_docs order by sort;` and compare `source_commit` with the latest commit on `main` that touched `docs/prepass-reporting-v2`.
-- Run locally without writing: `node scripts/sync-prepass-v2-docs.mjs --dry-run`.
+- **One owner:** Dustin owns the v2 reporting build and its documentation. Nobody else edits the data layer or these docs.
+- **The markdown in this folder is the source of truth.** `AGENTS.md` (tool-neutral; `CLAUDE.md` imports it) points any AI tool at it. It is plain text, so it works with Claude, OpenAI or any other model when a person pastes or attaches it.
+- **Everyone else observes, the owner decides.** Mike, Adolfo, Carolina and any Hermes agent who sees a number that looks wrong or right comments on the open QA task in ClickUp (parent 86bbz5e81, QA task 86bd6waeq) with the date, the view or dashboard tab, and what they saw. They do not change anything.
+- **Monthly QA (owner):** keep the QA task open. Each month: run `verify-docs.sql`, check `prepass_v2_data_status` freshness and the nightly refresh in `mk.refresh_log`, review the comments left that month, tie Overview "All ads" to Hermes totals, spot-check closed won against Marketo, then update the docs for anything that changed and log it in `decisions-and-lessons.md`.
+- **Hermes:** it reads the three views through the existing read-only proxy. It does not read these docs. If a Hermes answer is wrong, add it as a comment on the QA task.
+- **Giving an AI tool the full context:** attach `agent-brief.md` first, then the pages it names. Do not add new secrets, sync jobs or tables for this.
+- The table `public.prepass_v2_docs` exists but is empty and unused. Leave it, or drop it when convenient.

@@ -678,7 +678,11 @@ function buildSubCampaignRows(current: NsiRow[], previous: NsiRow[]): NsiSubCamp
   apply(current, false);
   apply(previous, true);
 
-  return Array.from(map.values()).sort((a, b) => b.cost - a.cost);
+  // Funded subcampaigns only for the selected period. Filter after aggregation
+  // so GA4-only rows still enrich funded campaigns and comparisons stay intact.
+  return Array.from(map.values())
+    .filter((row) => row.cost > 0)
+    .sort((a, b) => b.cost - a.cost);
 }
 
 function buildCampaignRows(rows: NsiRow[]): NsiCampaignRow[] {

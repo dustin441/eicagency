@@ -8,6 +8,7 @@ import {
 import { Pencil, Check, X, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import type { State48DashboardData } from '@/services/state48-analytics';
 import FilterBar from '@/components/FilterBar';
+import State48WeeklyInsights from '@/components/State48WeeklyInsights';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -377,6 +378,8 @@ export default function State48DashboardClient({
       </div>
 
       <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
+
+        <State48WeeklyInsights readout={data.weeklyReadout} />
 
         <BudgetPacing pacing={budgetPacing} isAdmin={isAdmin} updateBudget={updateBudget} />
 

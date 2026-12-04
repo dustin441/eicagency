@@ -22,7 +22,9 @@ export default function PrepassSpendEnrollmentPanel({
   data: SpendEnrollmentData | null;
   tracking: EnrollmentTrackingData | null;
 }) {
-  if (!data || data.weeks < 20) return null;
+  // Render nothing rather than crash the whole Sales Overview page when a source returns a partial shape.
+  if (!data || data.weeks < 20 || !Array.isArray(data.weekly) || !Array.isArray(data.lags) || !data.week_over_week || !data.ga4) return null;
+  const trackingWeeks = Array.isArray(tracking?.weekly) ? tracking.weekly : null;
 
   const bestOf = (key: 'google_enrollments' | 'meta_enrollments') =>
     data.lags.reduce<{ lag: number; v: number } | null>((best, l) => {
@@ -57,7 +59,7 @@ export default function PrepassSpendEnrollmentPanel({
     meta: w.meta,
   }));
 
-  const t = tracking?.weekly.reduce(
+  const t = trackingWeeks?.reduce(
     (a, w) => ({ enrollments: a.enrollments + w.enrollments, capturedAttr: a.capturedAttr + w.captured_with_attribution, anyNow: a.anyNow + w.has_any_attribution_now, clickNow: a.clickNow + w.has_click_id_now }),
     { enrollments: 0, capturedAttr: 0, anyNow: 0, clickNow: 0 },
   );

@@ -12,13 +12,14 @@ The single place this logic lives is the materialized view `mk.mv_person_assign`
 
 ## Segments
 
-1. **ABM override:** a person whose fleet is 100+ vehicles (fleet band 101-500 or 500+, or vehicles between 100 and 50,000) is ABM, whatever campaign they came from. SMB campaign spend stays with SMB; the people count in ABM. The Overview "crossover" note shows how many.
-2. Otherwise the segment is the segment of the campaign the person was credited to (SMB, ABM, FD360).
-3. Campaign map segments `Unassigned` and `Event` are not reported segments. People credited to them have no segment.
+1. The segment is the segment of the campaign the person was credited to (SMB, ABM, FD360), so people and spend always sit in the same segment. FD360 includes the Compliance campaigns (shown as "FD360 + Compliance"); their sales close in HubSpot, so the dashboard judges them on leads and MQLs.
+2. **Fleet size does not change the segment** (since 2026-12-04). Until then a 100+ fleet was always ABM; that put people with no ad evidence (SDR, outbound, events, list imports) into ABM and moved SMB-paid leads into ABM while their spend stayed in SMB. The Overview "crossover" note is therefore empty by design.
+3. 100+ fleets (fleet band 101-500 or 500+, or vehicles between 100 and 50,000; column `fleet100`) are reported separately by where they came from in `public.prepass_v2_fleet100_daily`, including people who did not come from ads.
+4. Campaign map segments `Unassigned` and `Event` are not reported segments. People credited to them have no segment.
 
 ## Credit order (first match wins)
 
-1. **Own campaign tag.** The person's Marketo `utm_campaign_id`, or their normalized `utm_campaign` name, matches a row in `prepass_campaign_map`.
+1. **Own campaign tag.** The person's Marketo `utm_campaign_id`, or their normalized `utm_campaign` name, matches a row in `prepass_campaign_map`. Every name a mapped Meta or Google campaign has had in `meta_campaigns` / `google_campaigns` also works as a name key (lowest priority, after map rows), so a campaign mapped only by id still matches Marketo records that carry just its name. Added 2026-12-04 after Intelligence LP and Compliance showed 0 leads for that reason.
 2. **Meta lead form.** The person is matched to a Meta lead in `prepass_meta_lead_identity` (by id, else email hash) through `mk.mv_meta_lead_match`. Valid if the lead was created no later than a day after the close.
 3. **Enrollment capture.** The first row in `prepass_self_enrollment_attribution_queue` with a matched Marketo person and a campaign id or campaign name. A click ID alone does not credit a campaign.
 4. **First Google ad call.** The person's phone matches the first tracked Google ad call (`call_google`, caller numbers exist from Aug 2026). For people not yet won, any time; for closed-won, the call must be no later than a day after the close and the close within 60 days of the call.
@@ -62,7 +63,7 @@ People with no segment but with ad evidence. They are counted in the ad total an
 | Confidence | Evidence | Counted as ads? |
 |---|---|---|
 | high | A valid Google or Meta click ID | Yes |
-| medium | UTM source Google or Bing with a paid medium, UTM source Facebook, Instagram, Meta or LinkedIn, or lead source Facebook Lead Ads | Yes |
+| medium | UTM source Google or Bing with a paid medium, UTM source Facebook, Instagram, Meta or LinkedIn (including Meta placement values such as `Facebook_Mobile_Feed`, `Facebook_Stories`, `Instagram_Stories`, `ig`, `messenger`, `audience_network`), or lead source Facebook Lead Ads | Yes |
 | low | Lead source "Advertisement" and nothing else | No. Shown as a separate note ("possible") because it is a default label |
 
 Platform is Google, Meta, Bing, LinkedIn, Mixed (both Google and Meta evidence, counted in the total only) or Unknown.
@@ -74,7 +75,11 @@ Cost per closed won exists in two forms: per segment (segment spend / segment wi
 ## Spend
 
 - `prepass_v2_segment_daily_base` and `prepass_v2_campaign_monthly_base` join spend to the map by platform campaign id and keep only campaigns mapped to SMB, ABM or FD360.
-- A campaign with spend and no map row, or mapped to Unassigned, has its spend in no segment and therefore not in "All ads" spend. The nightly check `unmapped_campaigns` opens a task when a new campaign has spend above $25. New campaigns whose name carries `[SMB]`, `[ABM]` or `[FD360]` (or `compliance`) are mapped automatically.
+- A campaign with spend and no map row, or mapped to Unassigned, has its spend in no segment and therefore not in "All ads" spend. The nightly check `unmapped_campaigns` opens a task when a new campaign has spend above $25. New campaigns whose name carries `[SMB]`, `[ABM]` or `[FD360]` (or `compliance`) are mapped automatically. Their platform names then match Marketo automatically (credit tier 1), but a custom UTM tag that is not the campaign name (for example the Google tag `prepass_compliance_2026_11`) still needs its own `utm` map row.
+
+## Channel (`mk.channel`)
+
+`paid_social` when the UTM source is Facebook, Instagram, Meta, LinkedIn or a Meta placement value (`Facebook_Mobile_Feed`, `Instagram_Stories`, `ig`, ...), or the lead source is Facebook Lead Ads. Placement values were read as organic until 2026-12-04 (69 people at the time, including the Intelligence LP and Compliance campaigns).
 
 ## What is deliberately not in v2
 

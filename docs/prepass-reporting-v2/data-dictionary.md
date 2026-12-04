@@ -19,9 +19,8 @@ Project: Supabase "PrePass Ad Assistant" (`hdaftbqteexugqakgdbx`). Everything be
 | `mk.mv_person_phone` | mat. view | Person to normalized 10-digit phone (for call matching) |
 | `mk.mv_person_opp`, `mk.mv_person_pipeline`, `mk.mv_cohort`, `mk.mv_stage_events`, `mk.mv_stage_nurture` | mat. views | Opportunity paths, pipeline, cohorts, stage events, nurture exposure (Sales Overview) |
 | `mk.mv_meta_lead_match` | mat. view | Each Meta lead matched to a Marketo person (exact id, else email hash) |
-| **`mk.mv_person_assign`** | mat. view | **The credit logic.** One row per person: `segment`, `label` (campaign), `cs`, flags `via_meta`, `via_enroll`, `via_call`, `via_gclid`, `fleet100`, stage dates |
+| **`mk.mv_person_assign`** | mat. view | **The credit logic.** One row per person: `segment` (always the credited campaign's segment, equal to `cs` when reported), `label` (campaign), `cs`, flags `via_meta`, `via_enroll`, `via_call`, `via_gclid`, `fleet100` (100+ vehicles; reporting only, does not set the segment), stage dates |
 | **`mk.mv_ad_unidentified`** | mat. view | People with no segment and an ad signal: `platform`, `signal`, `confidence` |
-| `mk.mv_person_assign_prev`, `mk.mv_ad_unidentified_prev`, `mk.mv_ad_unidentified_old` | mat. views | Superseded copies kept from the 2026-12-02 swaps. Safe to drop; nothing reads them |
 | Functions | | `mk.refresh_summaries()`, `mk.refresh_person_clickid()`, `mk.valid_clickid(text)`, `mk.channel(...)`, `mk.refresh_funnel()` |
 
 ## Reporting layer (schema `public`)
@@ -41,11 +40,12 @@ Project: Supabase "PrePass Ad Assistant" (`hdaftbqteexugqakgdbx`). Everything be
 | **`prepass_v2_segment_daily`**, **`prepass_v2_campaign_monthly`** | views | The two Hermes views: the base views plus rows with segment `ADS_UNIDENTIFIED` (leads, MQL, SQL, closed won; no spend) |
 | `prepass_v2_unidentified_daily` | view | Unidentified ads by day, platform and confidence |
 | `prepass_v2_ads_overall_daily` | view | Spend, identified and unidentified counts per day (all-ads tie-out) |
+| `prepass_v2_fleet100_daily` | view | People with a 100+ fleet by lead day, `source_segment` (SMB, ABM, FD360, `ADS_UNIDENTIFIED` or `NOT_FROM_ADS`), `source` (campaign, or channel such as `sales_outbound`, `event`), `fleet_band`; `leads` and how many of them reached MQL, SQL, closed won so far. Not a segment |
 | `prepass_v2_data_status` | view | Freshness stamps and plain-language usage notes for agents |
 | `prepass_v2_docs` | table | Empty and unused (an earlier idea to mirror these docs for agents; dropped). Safe to remove |
 | `prepass_integrity_log`, `prepass_integrity_issues` | tables | Nightly check results and open issues (ClickUp tasks are created from open issues) |
 | `prepass_sales_readout`, `prepass_sales_notes`, `prepass_weekly_readout`, `prepass_monthly_readout` | tables | Written summaries shown or sent by the dashboard and n8n |
-| Functions used by the dashboard | | `prepass_segment_report`, `prepass_segment_extras`, `prepass_segment_media`, `prepass_segment_platform_spend`, `prepass_segment_crossover`, `prepass_unidentified_ads`, `prepass_fd360_quality`, `prepass_enrollment_tracking`, `prepass_sales_overview`, `prepass_sales_yoy`, `prepass_stage_journey`, `prepass_email_touchpoints`, `prepass_conversion_paths`, `prepass_call_campaigns`, `prepass_opportunity_paths`, `prepass_sales_focus_facts`, `prepass_v2_health` |
+| Functions used by the dashboard | | `prepass_segment_report`, `prepass_segment_extras`, `prepass_segment_media`, `prepass_segment_platform_spend`, `prepass_segment_crossover` (empty since 2026-12-04), `prepass_fleet100_summary` (ABM page: 100+ fleets by source), `prepass_unidentified_ads`, `prepass_fd360_quality`, `prepass_enrollment_tracking`, `prepass_sales_overview`, `prepass_sales_yoy`, `prepass_stage_journey`, `prepass_email_touchpoints`, `prepass_conversion_paths`, `prepass_call_campaigns`, `prepass_opportunity_paths`, `prepass_sales_focus_facts`, `prepass_v2_health` |
 | Other functions | | `prepass_gclid_pending`, `prepass_gclid_upsert` (click-ID lookup), `prepass_clean_attribution` and its trigger (placeholder cleaning), `get_prepass_period_comparison` (weekly and monthly readouts) |
 
 SQL for the functions is mirrored in `supabase/` (for example `prepass_segment_report.sql`, `prepass_unidentified_ads.sql`). The database is the real source: when in doubt, read `pg_get_functiondef`.

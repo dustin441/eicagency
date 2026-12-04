@@ -35,7 +35,7 @@ export default async function ReportingV2Fd360Page({
   ]);
   const view = sp.view === 'cohort' ? 'cohort' : 'events';
   return (
-    <ReportingV2Shell title="FD360" description="FD360 campaigns: spend, leads and stages from Marketo, one person in one segment, with two ways to count.">
+    <ReportingV2Shell title="FD360 + Compliance" description="FD360 and Compliance campaigns: spend, leads and MQLs from Marketo. Their sales close in HubSpot, not Marketo, so judge them on leads, MQLs and lead quality.">
       <FilterBar showChannel={false} />
       {budget && budget.budget > 0 && <BudgetPacing d={budget} isAdmin={isAdmin} updateBudget={updatePrepassBudget} />}
       {data && <PrepassFd360Quality q={quality} spend={data.segment_spend} compQ={compQuality} compSpend={comp?.segment_spend} />}

@@ -11,8 +11,15 @@ select name, to_regclass(name) is not null as exists_now from (values
   ('mk.person'), ('mk.person_clickid'), ('mk.mv_person_assign'), ('mk.mv_ad_unidentified'), ('mk.mv_meta_lead_match'),
   ('public.prepass_campaign_map'), ('public.prepass_gclid_campaign'), ('public.prepass_self_enrollment_attribution_queue'),
   ('public.prepass_v2_segment_daily'), ('public.prepass_v2_campaign_monthly'), ('public.prepass_v2_data_status'),
-  ('public.prepass_v2_ads_overall_daily'), ('public.prepass_v2_unidentified_daily'), ('public.prepass_enrollment_capture_by_path')
+  ('public.prepass_v2_ads_overall_daily'), ('public.prepass_v2_unidentified_daily'), ('public.prepass_enrollment_capture_by_path'),
+  ('public.prepass_v2_fleet100_daily')
 ) t(name);
+
+-- 2b. Segment = credited campaign's segment (docs: fleet size does not move people, since 2026-12-04). Must be 0.
+select count(*) as segment_not_from_campaign from mk.mv_person_assign where segment is not null and segment is distinct from cs;
+
+-- 2c. Meta placement sources read as Meta (docs: attribution-logic.md, Channel). Must be true.
+select mk.channel('Website', null, 'Facebook_Mobile_Feed') = 'paid_social' as placement_is_paid_social;
 
 -- 3. The nightly refresh order the docs list (docs: ..., mv_person_assign, mv_ad_unidentified, mv_stage_nurture)
 select position('mv_ad_unidentified' in pg_get_functiondef('mk.refresh_summaries'::regproc)) > 0 as refresh_includes_unidentified,

@@ -53,7 +53,7 @@ const cachedReport = unstable_cache(
   { revalidate: 1800, tags: ['prepass-segment-report'] },
 );
 
-/** One person, one segment: a fleet of 100+ vehicles is ABM, otherwise the segment of the campaign they came from. */
+/** One person, one segment: the segment of the campaign they were credited to (fleet size does not change it since 2026-12-04). */
 export async function fetchPrepassSegmentReport(segment: SegmentName, start: string, end: string): Promise<SegmentReportData | null> {
   try {
     return (await cachedReport(segment, start, end)) as SegmentReportData;
@@ -145,7 +145,7 @@ export async function fetchPrepassSegmentBudget(segment: 'SMB' | 'ABM' | 'FD360'
   }
 }
 
-// ── People a segment's campaigns produced that were counted in another segment (fleet of 100+ => ABM) ──
+// ── People a segment's campaigns produced that were counted in another segment. Empty since 2026-12-04 (segment = credited campaign's segment) ──
 export type SegmentCrossover = { counted_in: string; leads: number; mql: number; won: number };
 
 export async function fetchPrepassSegmentCrossover(segment: SegmentName, start: string, end: string): Promise<SegmentCrossover[]> {
@@ -163,6 +163,25 @@ export type Fd360Quality = {
   leads: number; disqualified: number; still_open: number; advanced: number; won: number;
   matured_leads: number; matured_disqualified: number;
 };
+
+// ── Leads with a fleet of 100+ vehicles and where they came from (any segment, unidentified ads, or not from ads). Not a segment. ──
+export type Fleet100Group = 'SMB' | 'ABM' | 'FD360' | 'ADS_UNIDENTIFIED' | 'NOT_FROM_ADS';
+export type Fleet100Summary = {
+  window: { start: string; end: string };
+  totals: { leads: number; mql: number; sql: number; won: number };
+  by_group: { group: Fleet100Group; leads: number; mql: number; sql: number; won: number }[];
+  top_sources: { group: Fleet100Group; source: string; leads: number; sql: number; won: number }[];
+};
+
+export async function fetchPrepassFleet100(start: string, end: string): Promise<Fleet100Summary | null> {
+  try {
+    const { data, error } = await createServerSupabaseClient().rpc('prepass_fleet100_summary', { p_start: start, p_end: end });
+    if (error || !data) return null;
+    return data as unknown as Fleet100Summary;
+  } catch {
+    return null;
+  }
+}
 
 export async function fetchPrepassFd360Quality(start: string, end: string): Promise<Fd360Quality | null> {
   try {

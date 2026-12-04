@@ -2,7 +2,19 @@ import Link from 'next/link';
 import { cn, fmtNumber } from '@/lib/utils';
 import { classifyAbmCampaignType } from '@/services/prepass-platform-normalization';
 import PrepassSegmentTrend from '@/components/PrepassSegmentTrend';
-import type { SegmentCampaignRow, SegmentChannelRow, SegmentExtras, SegmentMedia, SegmentName, SegmentReportData, UnidentifiedAds } from '@/services/prepass-segment-report';
+import type { Fleet100Group, Fleet100Summary, SegmentCampaignRow, SegmentChannelRow, SegmentExtras, SegmentMedia, SegmentName, SegmentReportData, UnidentifiedAds } from '@/services/prepass-segment-report';
+
+/** FD360 and Compliance sales close in HubSpot, not Marketo, so these campaigns are judged on leads and MQLs. */
+const SALES_IN_HUBSPOT: SegmentName[] = ['FD360'];
+export const segmentDisplayName = (s: SegmentName) => (s === 'FD360' ? 'FD360 + Compliance' : s);
+const FLEET_GROUP_LABEL: Record<Fleet100Group, string> = {
+  SMB: 'SMB campaigns',
+  ABM: 'ABM campaigns',
+  FD360: 'FD360 + Compliance campaigns',
+  ADS_UNIDENTIFIED: 'ads we cannot tie to a campaign',
+  NOT_FROM_ADS: 'not from ads (outbound, events, organic, imports)',
+};
+const FLEET_CHANNEL_EXTRA: Record<string, string> = { unattributed: 'No source (list imports)', other: 'Other' };
 
 // Cost per MQL targets carried over from the original dashboard.
 const MQL_GOALS: Record<string, number> = { SMB: 65, ABM: 200, FD360: 125 };
@@ -115,7 +127,7 @@ export function ReconBlock({ data }: { data: SegmentReportData }) {
   );
 }
 
-export function SegmentTab({ data, comp, extras, compExtras, media, view, basePath, search, crossover }: { compExtras?: SegmentExtras | null; media?: SegmentMedia | null; crossover?: { counted_in: string; leads: number; mql: number; won: number }[]; data: SegmentReportData; comp?: SegmentReportData | null; extras?: SegmentExtras | null; view: SegmentView; basePath: string; search: Record<string, string | undefined> }) {
+export function SegmentTab({ data, comp, extras, compExtras, media, view, basePath, search, crossover, fleet100 }: { fleet100?: Fleet100Summary | null; compExtras?: SegmentExtras | null; media?: SegmentMedia | null; crossover?: { counted_in: string; leads: number; mql: number; won: number }[]; data: SegmentReportData; comp?: SegmentReportData | null; extras?: SegmentExtras | null; view: SegmentView; basePath: string; search: Record<string, string | undefined> }) {
   const t = pick(data.totals, view);
   const tp = comp ? pick(comp.totals, view) : null;
   const spend = data.segment_spend;
@@ -127,6 +139,7 @@ export function SegmentTab({ data, comp, extras, compExtras, media, view, basePa
   };
   const rows = data.campaigns.filter((c) => c.leads + c.e_mql + c.e_sql + c.e_won > 0 || (c.spend ?? 0) > 100);
   const isAbm = data.segment === 'ABM';
+  const salesInHubspot = SALES_IN_HUBSPOT.includes(data.segment);
   const channels = data.channels.filter((c) => c.leads + c.e_mql + c.e_won > 0);
 
   const wonViaEnroll = enrollWon(data.totals, view);
@@ -136,13 +149,15 @@ export function SegmentTab({ data, comp, extras, compExtras, media, view, basePa
     { label: 'Leads', value: fmtNumber(data.totals.leads), cur: data.totals.leads, prev: comp ? comp.totals.leads : null },
     { label: 'MQL', value: fmtNumber(t.mql), cur: t.mql, prev: tp ? tp.mql : null },
     { label: 'SQL', value: fmtNumber(t.sql), cur: t.sql, prev: tp ? tp.sql : null },
-    { label: 'Closed won', value: fmtNumber(t.won), note: wonViaCalls + wonViaMeta + wonViaEnroll > 0 ? `${fmtNumber(wonViaCalls)} matched through phone calls, ${fmtNumber(wonViaMeta)} through Meta lead forms, ${fmtNumber(wonViaEnroll)} through enrollment tracking` : undefined, cur: t.won, prev: tp ? tp.won : null },
+    { label: 'Closed won', value: fmtNumber(t.won), note: salesInHubspot ? 'Sales for these campaigns close in HubSpot, so Marketo shows only a few' : wonViaCalls + wonViaMeta + wonViaEnroll > 0 ? `${fmtNumber(wonViaCalls)} matched through phone calls, ${fmtNumber(wonViaMeta)} through Meta lead forms, ${fmtNumber(wonViaEnroll)} through enrollment tracking` : undefined, cur: t.won, prev: tp ? tp.won : null },
   ];
-  const costCards = [
+  const costCards: { label: string; cur: number | null; prev: number | null; north: boolean; note?: string }[] = [
     { label: 'Cost per lead', cur: ratio(spend, data.totals.leads), prev: comp ? ratio(comp.segment_spend, comp.totals.leads) : null, north: false },
-    { label: 'Cost per MQL', cur: ratio(spend, t.mql), prev: comp && tp ? ratio(comp.segment_spend, tp.mql) : null, north: false },
+    { label: 'Cost per MQL', cur: ratio(spend, t.mql), prev: comp && tp ? ratio(comp.segment_spend, tp.mql) : null, north: salesInHubspot },
     { label: 'Cost per SQL', cur: ratio(spend, t.sql), prev: comp && tp ? ratio(comp.segment_spend, tp.sql) : null, north: false },
-    { label: 'Cost per closed won', cur: ratio(spend, t.won), prev: comp && tp ? ratio(comp.segment_spend, tp.won) : null, north: true },
+    salesInHubspot
+      ? { label: 'Cost per closed won', cur: null, prev: null, north: false, note: 'Not measured here: sales close in HubSpot' }
+      : { label: 'Cost per closed won', cur: ratio(spend, t.won), prev: comp && tp ? ratio(comp.segment_spend, tp.won) : null, north: true },
   ];
   const callsPartial = data.window.start < data.calls_valid_from;
   const mt = mediaTotals(extras);
@@ -208,6 +223,7 @@ export function SegmentTab({ data, comp, extras, compExtras, media, view, basePa
             <div key={m.label} className={cn('rounded-2xl p-5', m.north ? 'border-2 border-brand-forest/25 bg-brand-forest/5' : 'bg-gray-50')}>
               <p className={cn('text-xs font-bold uppercase tracking-widest', m.north ? 'text-brand-forest' : 'text-gray-400')}>{m.label}{m.north && <span className="ml-2 rounded-full bg-brand-forest/10 px-1.5 py-0.5 text-[9px]">North Star</span>}</p>
               <p className="mt-2 flex items-center text-2xl font-bold text-gray-950">{m.cur != null ? money(m.cur) : '—'}<Delta cur={m.cur} prev={m.prev} lowerBetter /></p>
+              {m.note && <p className="mt-1 text-xs text-gray-500">{m.note}</p>}
               {m.label === 'Cost per MQL' && mqlGoal != null && (
                 <p className={cn('mt-1 text-xs font-semibold', m.cur != null && m.cur <= mqlGoal ? 'text-emerald-600' : 'text-amber-600')}>Goal {money(mqlGoal)}{m.cur != null ? (m.cur <= mqlGoal ? ' (on target)' : ' (above target)') : ''}</p>
               )}
@@ -252,11 +268,7 @@ export function SegmentTab({ data, comp, extras, compExtras, media, view, basePa
         </p>
       )}
 
-      {isAbm && (
-        <p className="rounded-2xl border border-gray-100 bg-white p-4 text-sm leading-6 text-gray-700 shadow-sm">
-          <span className="font-semibold text-gray-950">{fmtNumber(data.totals.fleet100_leads)} of these leads have a fleet of 100 or more vehicles</span>, whichever campaign or channel brought them in. Fleet size is self-declared on the form and verified only when the deal closes.
-        </p>
-      )}
+      {isAbm && fleet100 && <Fleet100Panel f={fleet100} />}
 
       <Card title="Where the results come from, by campaign" subtitle="Spend and platform leads are only shown against a campaign's own segment, so nothing is counted twice. Shaded cells are campaigns where under 60% of the leads Meta reports carry that campaign's tag in Marketo. Untagged people are still matched to their campaign through the Meta lead form or a phone call, shown under &quot;Of which matched&quot;.">
         <div className="overflow-x-auto rounded-xl border border-gray-100">
@@ -427,12 +439,12 @@ export function SegmentOverview({ reports, base, unidentified }: { reports: Part
             <tbody className="divide-y divide-gray-100">
               {SEG_ORDER.map((s) => {
                 const r = reports[s];
-                if (!r) return <tr key={s}><Td left strong>{s}</Td><Td>—</Td><Td>—</Td><Td>—</Td><Td>—</Td><Td>—</Td><Td>—</Td><Td>—</Td></tr>;
+                if (!r) return <tr key={s}><Td left strong>{segmentDisplayName(s)}</Td><Td>—</Td><Td>—</Td><Td>—</Td><Td>—</Td><Td>—</Td><Td>—</Td><Td>—</Td></tr>;
                 return (
                   <tr key={s}>
-                    <Td left strong><Link className="underline decoration-gray-300 underline-offset-2 hover:text-brand-forest" href={`${base}/${s.toLowerCase()}`}>{s}</Link></Td>
+                    <Td left strong><Link className="underline decoration-gray-300 underline-offset-2 hover:text-brand-forest" href={`${base}/${s.toLowerCase()}`}>{segmentDisplayName(s)}</Link></Td>
                     <Td>{money(r.segment_spend)}</Td><Td>{fmtNumber(r.totals.leads)}</Td><Td>{fmtNumber(r.totals.e_mql)}</Td><Td>{fmtNumber(r.totals.e_sql)}</Td>
-                    <Td>{fmtNumber(r.totals.e_won)}</Td><Td>{fmtNumber(r.totals.c_won)}</Td><Td>{per(r.segment_spend, r.totals.e_won)}</Td>
+                    <Td>{fmtNumber(r.totals.e_won)}</Td><Td>{fmtNumber(r.totals.c_won)}</Td><Td>{SALES_IN_HUBSPOT.includes(s) ? 'HubSpot' : per(r.segment_spend, r.totals.e_won)}</Td>
                   </tr>
                 );
               })}
@@ -479,5 +491,42 @@ export function SegmentReconciliation({ reports }: { reports: Partial<Record<Seg
         );
       })}
     </div>
+  );
+}
+
+/** ABM page: every lead with a 100+ vehicle fleet in the period and where it came from. People stay in the segment of the campaign that paid. */
+function Fleet100Panel({ f }: { f: Fleet100Summary }) {
+  const t = f.totals;
+  const sourceName = (g: Fleet100Group, src: string) => (g === 'NOT_FROM_ADS' ? FLEET_CHANNEL_EXTRA[src] ?? CHANNEL_LABEL[src] ?? src : src);
+  return (
+    <Card title="Leads with a fleet of 100 or more vehicles" subtitle="Every lead in the period that reported a 100+ vehicle fleet, from any campaign or channel. They stay in the segment of the campaign that paid for them, so this is a view, not a segment. Fleet size is self-declared on the form and verified only when the deal closes.">
+      <p className="text-sm leading-6 text-gray-700">
+        <span className="font-semibold text-gray-950">{fmtNumber(t.leads)} leads with a 100+ fleet</span> signed up in the period; so far {fmtNumber(t.sql)} reached SQL and {fmtNumber(t.won)} closed.
+      </p>
+      {f.by_group.length > 0 && (
+        <div className="mt-4 overflow-x-auto rounded-xl border border-gray-100">
+          <table className="min-w-full divide-y divide-gray-100">
+            <thead className="bg-gray-50"><tr><Th left>Came from</Th><Th>Leads</Th><Th>MQL</Th><Th>SQL</Th><Th>Closed won</Th></tr></thead>
+            <tbody className="divide-y divide-gray-100">
+              {f.by_group.map((g) => (
+                <tr key={g.group}><Td left strong>{FLEET_GROUP_LABEL[g.group] ?? g.group}</Td><Td>{fmtNumber(g.leads)}</Td><Td>{fmtNumber(g.mql)}</Td><Td>{fmtNumber(g.sql)}</Td><Td>{fmtNumber(g.won)}</Td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {f.top_sources.length > 0 && (
+        <div className="mt-4 overflow-x-auto rounded-xl border border-gray-100">
+          <table className="min-w-full divide-y divide-gray-100">
+            <thead className="bg-gray-50"><tr><Th left>Top sources</Th><Th>Leads</Th><Th>SQL</Th><Th>Closed won</Th></tr></thead>
+            <tbody className="divide-y divide-gray-100">
+              {f.top_sources.map((x) => (
+                <tr key={`${x.group}-${x.source}`}><Td left>{sourceName(x.group, x.source)}</Td><Td>{fmtNumber(x.leads)}</Td><Td>{fmtNumber(x.sql)}</Td><Td>{fmtNumber(x.won)}</Td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
   );
 }

@@ -2,8 +2,8 @@
 -- 1) public.prepass_campaign_map: one row per way a campaign can be recognised (platform campaign id, normalised name, UTM text)
 --    -> canonical campaign label + segment (SMB, ABM, FD360, Event, Unassigned). Seeded automatically from campaign name tags; edit rows to correct.
 -- 2) public.prepass_segment_report(segment, start, end): one person, one segment, two perspectives.
---    Segment rule: fleet of 100+ vehicles => ABM (form band 101-500 or 500+, or a typed number from 100 to 50000), otherwise the segment of
---    the campaign the person came from (campaign id first, then name/UTM text). Nobody is counted in two segments.
+--    Segment rule (since 2026-12-04): the segment of the campaign the person was credited to (see mk.mv_person_assign). Fleet size no
+--    longer moves people to ABM; fleet100_leads still counts 100+ fleets (band 101-500 or 500+, or 100 to 50000). Nobody is counted in two segments.
 --    "cohort"  = people CREATED in the window; MQL, SQL and won counted whenever they happened (so far).
 --    "events"  = each stage counted on its OWN date inside the window, whenever the person was created.
 --    Spend/platform conversions come from meta_campaigns and google_campaigns; spend is shown only against the campaign's own segment.

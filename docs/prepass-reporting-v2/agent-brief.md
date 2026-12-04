@@ -21,7 +21,7 @@ Segments: `SMB`, `ABM`, `FD360`, and `ADS_UNIDENTIFIED`.
 ## Definitions (use these exact meanings)
 
 - **Lead**: a Marketo person counted on the day they were created. **MQL, SQL, closed won**: counted on the day each stage happened.
-- **One person, one segment.** A person with 100+ vehicles is ABM. Otherwise the segment of the campaign they were credited to.
+- **One person, one segment.** The segment of the campaign they were credited to, so people and spend line up. Fleet size does not move anyone between segments (since 2026-12-04). For "how many 100+ fleets came in and from where", Dustin's dashboard and `prepass_v2_fleet100_daily` have it; it is not one of your three views.
 - **Credit order**: the person's own campaign tag, then Meta lead form, then self-enrollment capture, then first Google ad call, then Google click ID. First match wins.
 - **ADS_UNIDENTIFIED**: people with real ad evidence (a valid click ID or a paid ad source) that cannot be tied to a campaign. They have **no spend**. They count in all-ads totals. Never assign them to a segment, a campaign, Google or Meta.
 - **Cost per closed won**: for one segment = that segment's spend / that segment's closed_won. For all ads = total spend of SMB, ABM, FD360 / (closed_won of SMB + ABM + FD360 + ADS_UNIDENTIFIED), for the same dates.
@@ -43,7 +43,7 @@ State the window, the data-through date from `prepass_v2_data_status`, and wheth
 ## Things not to claim
 
 - Do not say sales rep calls or emails are tracked. They are not in Marketo.
-- FD360 closed won is incomplete (those leads move to HubSpot). Percentages on FD360 swing because the numbers are small.
+- FD360 includes the Compliance campaigns. FD360 + Compliance sales close in HubSpot, so do not report cost per closed won for FD360; use leads, MQLs and cost per MQL. Percentages on FD360 swing because the numbers are small.
 - Do not treat the newest 1 to 2 days as final; Marketo records arrive late.
 - Do not give campaign-level credit for ADS_UNIDENTIFIED. Meta click IDs cannot be tied to a campaign; Google click IDs older than 90 days cannot either.
 - Partner campaigns are intentionally unassigned and are not in SMB, ABM or FD360.

@@ -13,7 +13,7 @@ Last reviewed 2026-12-04. Remove an item when it is fixed; add the date and fix 
 - **Partner campaigns** are unassigned by decision; their roughly $35K of 2025 spend is not in "All ads" spend, while their few closes count as unidentified ads.
 - **"Advertisement" lead source with no other evidence** (about 34 closes a month) is not counted as ads.
 - **Sales rep calls and emails** are not in Marketo; Dynamics holds them and we have no access. Rep touch counts are zero in the dashboard.
-- **FD360 closed won** is understated (those leads move to HubSpot). Marketo does carry some FD360/Compliance closes (4 in November 2026, one a Google Compliance click that closed 12-02), yet the `prepass_v2_data_status` note says FD360 closed won is not tracked in Marketo. Confirm with PrePass what a Marketo close means for a compliance buyer, then make the note and the dashboard say the same thing.
+- **FD360 + Compliance closed won is not tracked in Marketo** (sales close in HubSpot; Dustin 2026-12-04). The dashboard judges these campaigns on leads, MQLs and lead quality: the FD360 + Compliance page makes cost per MQL the North Star and shows no cost per closed won, and the Overview shows "HubSpot" in that column. Marketo still records a few closes for these people (4 in November 2026); they stay in the counts but are not a measure of the campaigns.
 - **Meta counts more Intelligence LP leads than Marketo has people** (61 versus about 14 in November 2026). Meta counts pixel lead events on the landing page; only people who reach a Marketo form become leads in v2.
 - **The UTM source on some Meta campaigns is the placement** (`Facebook_Mobile_Feed`, `Instagram_Stories`). v2 reads these correctly since 2026-12-04, but the ad templates should use `utm_source=facebook` and put the placement in `utm_content`.
 - **`BypassPmax` is a shared UTM tag** used by several Google P.Max campaigns over time (about 190 people with no other credit). It cannot be mapped to one campaign; people with a click ID resolve through the Google click-ID tier.
@@ -29,7 +29,8 @@ Last reviewed 2026-12-04. Remove an item when it is fixed; add the date and fix 
 - **The Marketo smart list "Reporting v2 | Full Marketo Snapshot" (about 641,000 people) does not open in the browser**, and the mirror holds about 305,000 people (created 2024 or later). The all-time count in Marketo for 2025 onward has not been compared to the mirror.
 - **Spend history for 2025 includes about $35K Partner spend that no segment shows.**
 - **`budgets` has one row per segment and no month**, so changing next month's budget overwrites this month's. December 2026: SMB $115K (Adolfo says $120K was agreed with Mike for November; confirm), ABM $10K, FD360/Compliance $15K (confirmed by Dustin 12-04). The `meta_spent` and `google_spent` columns are stale and nothing in v2 reads them.
-- **`prepass_v2_fleet100_daily` is not exposed through the Hermes proxy** (only the three views in agent-brief.md are).
+- **`prepass_v2_fleet100_daily` is not exposed through the Hermes proxy** (only the three views in agent-brief.md are). The ABM page shows it.
+- **New campaigns named with a prefix (`ABM | ...`) instead of a bracket tag (`[ABM]`) are not auto-mapped.** `ABM | PrePass | MOF | AI Toll Insights Webinar | Traffic` was mapped by hand on 2026-12-04.
 
 ## Operations and security
 

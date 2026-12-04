@@ -12,7 +12,7 @@ The single place this logic lives is the materialized view `mk.mv_person_assign`
 
 ## Segments
 
-1. The segment is the segment of the campaign the person was credited to (SMB, ABM, FD360), so people and spend always sit in the same segment.
+1. The segment is the segment of the campaign the person was credited to (SMB, ABM, FD360), so people and spend always sit in the same segment. FD360 includes the Compliance campaigns (shown as "FD360 + Compliance"); their sales close in HubSpot, so the dashboard judges them on leads and MQLs.
 2. **Fleet size does not change the segment** (since 2026-12-04). Until then a 100+ fleet was always ABM; that put people with no ad evidence (SDR, outbound, events, list imports) into ABM and moved SMB-paid leads into ABM while their spend stayed in SMB. The Overview "crossover" note is therefore empty by design.
 3. 100+ fleets (fleet band 101-500 or 500+, or vehicles between 100 and 50,000; column `fleet100`) are reported separately by where they came from in `public.prepass_v2_fleet100_daily`, including people who did not come from ads.
 4. Campaign map segments `Unassigned` and `Event` are not reported segments. People credited to them have no segment.

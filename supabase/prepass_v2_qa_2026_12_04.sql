@@ -270,3 +270,50 @@ GRANT SELECT ON public.prepass_v2_fleet100_daily TO service_role;
 
 DROP MATERIALIZED VIEW mk.mv_ad_unidentified_old;
 DROP MATERIALIZED VIEW mk.mv_person_assign_old;
+
+------------------------------------------------------------------------------------------------------------------------
+-- 4) Later the same day (Dustin: FD360 includes Compliance; FD360/Compliance sales close in HubSpot; show 100+ fleets by source)
+------------------------------------------------------------------------------------------------------------------------
+-- New Meta campaign with an "ABM |" prefix (not auto-mapped because it has no [ABM] tag).
+insert into public.prepass_campaign_map (platform, match_key, label, segment, status, note)
+values ('meta','120250561193750438','ABM | PrePass | MOF | AI Toll Insights Webinar | Traffic','ABM','approved','added 2026-12-04: new Meta traffic version of the ABM webinar campaign; no [ABM] tag so not auto-mapped')
+on conflict (platform, match_key) do nothing;
+
+-- Migration prepass_v2_fleet100_summary_20261204: ABM page panel.
+CREATE OR REPLACE FUNCTION public.prepass_fleet100_summary(p_start date, p_end date)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'mk'
+ SET statement_timeout TO '30s'
+AS $function$
+  with f as (
+    select source_segment as grp, source, sum(leads)::int leads, sum(mqls)::int mql, sum(sqls)::int sql, sum(closed_won)::int won
+    from public.prepass_v2_fleet100_daily
+    where day >= p_start and day <= p_end
+    group by 1, 2
+  ), g as (
+    select grp, sum(leads)::int leads, sum(mql)::int mql, sum(sql)::int sql, sum(won)::int won from f group by grp
+  )
+  select jsonb_build_object(
+    'window', jsonb_build_object('start', p_start, 'end', p_end),
+    'totals', (select jsonb_build_object('leads', coalesce(sum(leads),0), 'mql', coalesce(sum(mql),0), 'sql', coalesce(sum(sql),0), 'won', coalesce(sum(won),0)) from g),
+    'by_group', coalesce((select jsonb_agg(jsonb_build_object('group', grp, 'leads', leads, 'mql', mql, 'sql', sql, 'won', won) order by leads desc) from g), '[]'::jsonb),
+    'top_sources', coalesce((select jsonb_agg(x order by (x->>'leads')::int desc) from (
+        select jsonb_build_object('group', grp, 'source', source, 'leads', leads, 'sql', sql, 'won', won) x
+        from f order by leads desc limit 8) s), '[]'::jsonb)
+  );
+$function$;
+REVOKE ALL ON FUNCTION public.prepass_fleet100_summary(date, date) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.prepass_fleet100_summary(date, date) TO service_role;
+
+-- Migration prepass_v2_data_status_note_fd360_compliance_20261204: the Hermes usage note, edited in place from pg_get_viewdef.
+DO $$
+DECLARE d text; n text;
+BEGIN
+  d := pg_get_viewdef('public.prepass_v2_data_status'::regclass, true);
+  n := replace(d, 'FD360 closed won is not tracked in Marketo yet.',
+    'FD360 includes the Compliance campaigns. FD360 and Compliance sales close in HubSpot, so FD360 closed won is not tracked in Marketo: report FD360 on leads, MQLs and cost per MQL, not cost per closed won. Fleet size does not change a segment; 100+ fleets are reported separately.');
+  IF n = d THEN RAISE EXCEPTION 'note text not found; nothing changed'; END IF;
+  EXECUTE 'CREATE OR REPLACE VIEW public.prepass_v2_data_status AS ' || n;
+END $$;

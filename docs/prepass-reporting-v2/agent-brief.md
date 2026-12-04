@@ -43,7 +43,7 @@ State the window, the data-through date from `prepass_v2_data_status`, and wheth
 ## Things not to claim
 
 - Do not say sales rep calls or emails are tracked. They are not in Marketo.
-- FD360 closed won is incomplete (those leads move to HubSpot). Percentages on FD360 swing because the numbers are small.
+- FD360 includes the Compliance campaigns. FD360 + Compliance sales close in HubSpot, so do not report cost per closed won for FD360; use leads, MQLs and cost per MQL. Percentages on FD360 swing because the numbers are small.
 - Do not treat the newest 1 to 2 days as final; Marketo records arrive late.
 - Do not give campaign-level credit for ADS_UNIDENTIFIED. Meta click IDs cannot be tied to a campaign; Google click IDs older than 90 days cannot either.
 - Partner campaigns are intentionally unassigned and are not in SMB, ABM or FD360.

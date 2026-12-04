@@ -164,6 +164,25 @@ export type Fd360Quality = {
   matured_leads: number; matured_disqualified: number;
 };
 
+// ── Leads with a fleet of 100+ vehicles and where they came from (any segment, unidentified ads, or not from ads). Not a segment. ──
+export type Fleet100Group = 'SMB' | 'ABM' | 'FD360' | 'ADS_UNIDENTIFIED' | 'NOT_FROM_ADS';
+export type Fleet100Summary = {
+  window: { start: string; end: string };
+  totals: { leads: number; mql: number; sql: number; won: number };
+  by_group: { group: Fleet100Group; leads: number; mql: number; sql: number; won: number }[];
+  top_sources: { group: Fleet100Group; source: string; leads: number; sql: number; won: number }[];
+};
+
+export async function fetchPrepassFleet100(start: string, end: string): Promise<Fleet100Summary | null> {
+  try {
+    const { data, error } = await createServerSupabaseClient().rpc('prepass_fleet100_summary', { p_start: start, p_end: end });
+    if (error || !data) return null;
+    return data as unknown as Fleet100Summary;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchPrepassFd360Quality(start: string, end: string): Promise<Fd360Quality | null> {
   try {
     const { data, error } = await createServerSupabaseClient().rpc('prepass_fd360_quality', { p_start: start, p_end: end });

@@ -16,7 +16,8 @@ const pct = (n: number, d: number) => (d > 0 ? `${((100 * n) / d).toFixed(0)}%` 
 const weekLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 export default function PrepassEnrollmentTrackingPanel({ tracking }: { tracking: EnrollmentTrackingData | null }) {
-  if (!tracking || tracking.weekly.length === 0) return null;
+  // A partial shape renders nothing instead of crashing the whole Sales Overview page.
+  if (!tracking || !Array.isArray(tracking.weekly) || !Array.isArray(tracking.outcomes) || tracking.weekly.length === 0) return null;
   const t = tracking.weekly.reduce(
     (a, w) => ({
       enrollments: a.enrollments + w.enrollments,

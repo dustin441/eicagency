@@ -19,9 +19,8 @@ Project: Supabase "PrePass Ad Assistant" (`hdaftbqteexugqakgdbx`). Everything be
 | `mk.mv_person_phone` | mat. view | Person to normalized 10-digit phone (for call matching) |
 | `mk.mv_person_opp`, `mk.mv_person_pipeline`, `mk.mv_cohort`, `mk.mv_stage_events`, `mk.mv_stage_nurture` | mat. views | Opportunity paths, pipeline, cohorts, stage events, nurture exposure (Sales Overview) |
 | `mk.mv_meta_lead_match` | mat. view | Each Meta lead matched to a Marketo person (exact id, else email hash) |
-| **`mk.mv_person_assign`** | mat. view | **The credit logic.** One row per person: `segment`, `label` (campaign), `cs`, flags `via_meta`, `via_enroll`, `via_call`, `via_gclid`, `fleet100`, stage dates |
+| **`mk.mv_person_assign`** | mat. view | **The credit logic.** One row per person: `segment` (always the credited campaign's segment, equal to `cs` when reported), `label` (campaign), `cs`, flags `via_meta`, `via_enroll`, `via_call`, `via_gclid`, `fleet100` (100+ vehicles; reporting only, does not set the segment), stage dates |
 | **`mk.mv_ad_unidentified`** | mat. view | People with no segment and an ad signal: `platform`, `signal`, `confidence` |
-| `mk.mv_person_assign_prev`, `mk.mv_ad_unidentified_prev`, `mk.mv_ad_unidentified_old` | mat. views | Superseded copies kept from the 2026-12-02 swaps. Safe to drop; nothing reads them |
 | Functions | | `mk.refresh_summaries()`, `mk.refresh_person_clickid()`, `mk.valid_clickid(text)`, `mk.channel(...)`, `mk.refresh_funnel()` |
 
 ## Reporting layer (schema `public`)
@@ -41,6 +40,7 @@ Project: Supabase "PrePass Ad Assistant" (`hdaftbqteexugqakgdbx`). Everything be
 | **`prepass_v2_segment_daily`**, **`prepass_v2_campaign_monthly`** | views | The two Hermes views: the base views plus rows with segment `ADS_UNIDENTIFIED` (leads, MQL, SQL, closed won; no spend) |
 | `prepass_v2_unidentified_daily` | view | Unidentified ads by day, platform and confidence |
 | `prepass_v2_ads_overall_daily` | view | Spend, identified and unidentified counts per day (all-ads tie-out) |
+| `prepass_v2_fleet100_daily` | view | People with a 100+ fleet by lead day, `source_segment` (SMB, ABM, FD360, `ADS_UNIDENTIFIED` or `NOT_FROM_ADS`), `source` (campaign, or channel such as `sales_outbound`, `event`), `fleet_band`; `leads` and how many of them reached MQL, SQL, closed won so far. Not a segment |
 | `prepass_v2_data_status` | view | Freshness stamps and plain-language usage notes for agents |
 | `prepass_v2_docs` | table | Empty and unused (an earlier idea to mirror these docs for agents; dropped). Safe to remove |
 | `prepass_integrity_log`, `prepass_integrity_issues` | tables | Nightly check results and open issues (ClickUp tasks are created from open issues) |

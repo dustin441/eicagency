@@ -2,7 +2,9 @@
 -- mk.mv_person_assign holds, for every Marketo person, the segment (SMB/ABM/FD360), campaign label, whether the credit came from a
 -- matched Google ad call, and the fleet band. The segment report and the extras (trend, timing, fleet) all read from it, so every
 -- tab agrees and pages stay fast. Refreshed nightly with the other mk summaries (add: mk.refresh_summaries below).
--- Rules are unchanged from prepass_segment_report.sql: fleet of 100+ => ABM; else the campaign's segment (campaign id first, then name/UTM text);
+-- SUPERSEDED for mk.mv_person_assign: the current definition (fleet override removed, Google click-ID tier, platform-name keys) is in
+-- prepass_v2_qa_2026_12_04.sql. Read pg_get_viewdef('mk.mv_person_assign') when in doubt. Original notes follow.
+-- Rules were: fleet of 100+ => ABM; else the campaign's segment (campaign id first, then name/UTM text);
 -- untagged people credited to the campaign of their first matching Google ad call (valid from the first month with 100+ valid-phone calls),
 -- if they had not won yet or won within 60 days after that call.
 -- Editing public.prepass_campaign_map shows up after the next refresh (nightly, or: refresh materialized view concurrently mk.mv_person_assign).

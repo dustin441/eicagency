@@ -24,6 +24,8 @@ refresh materialized view concurrently mk.mv_ad_unidentified;
 
 New Meta and Google campaigns that include `[SMB]`, `[ABM]`, `[FD360]` or "compliance" in their name are mapped automatically by the nightly integrity job. Anything unclear opens a ClickUp task. The dashboard caches results for 30 minutes.
 
+Once a campaign id is mapped, every name that campaign has had in `meta_campaigns` / `google_campaigns` also matches Marketo records that carry the name (since 2026-12-04), so renames are covered. A custom UTM tag that is not the campaign name (for example `prepass_compliance_2026_11`) still needs a `utm` row: check with runbook 3 that the tag belongs to one campaign only.
+
 ## 3. Add an alias (Marketo records a different name from the ad platform)
 
 1. Find the Marketo slug and who carries it. Both numbers must make sense before you proceed:

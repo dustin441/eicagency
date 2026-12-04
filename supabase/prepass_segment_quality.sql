@@ -1,4 +1,5 @@
--- PrePass Reporting v2: (1) people a segment's campaigns produced that were counted in a different segment (fleet of 100+ => ABM),
+-- PrePass Reporting v2: (1) people a segment's campaigns produced that were counted in a different segment (empty since 2026-12-04, when
+--     the fleet of 100+ => ABM override was removed; kept so the dashboard note still works),
 -- (2) FD360 lead quality from Marketo's own lifecycle/lead status (leads go on to HubSpot, so MQL/SQL/won are not visible).
 -- ADDITIVE and read-only. service_role only.
 -- Rollback: drop function public.prepass_segment_crossover(text,date,date); drop function public.prepass_fd360_quality(date,date);

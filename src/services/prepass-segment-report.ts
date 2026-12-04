@@ -53,7 +53,7 @@ const cachedReport = unstable_cache(
   { revalidate: 1800, tags: ['prepass-segment-report'] },
 );
 
-/** One person, one segment: a fleet of 100+ vehicles is ABM, otherwise the segment of the campaign they came from. */
+/** One person, one segment: the segment of the campaign they were credited to (fleet size does not change it since 2026-12-04). */
 export async function fetchPrepassSegmentReport(segment: SegmentName, start: string, end: string): Promise<SegmentReportData | null> {
   try {
     return (await cachedReport(segment, start, end)) as SegmentReportData;
@@ -145,7 +145,7 @@ export async function fetchPrepassSegmentBudget(segment: 'SMB' | 'ABM' | 'FD360'
   }
 }
 
-// ── People a segment's campaigns produced that were counted in another segment (fleet of 100+ => ABM) ──
+// ── People a segment's campaigns produced that were counted in another segment. Empty since 2026-12-04 (segment = credited campaign's segment) ──
 export type SegmentCrossover = { counted_in: string; leads: number; mql: number; won: number };
 
 export async function fetchPrepassSegmentCrossover(segment: SegmentName, start: string, end: string): Promise<SegmentCrossover[]> {

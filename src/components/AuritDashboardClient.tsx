@@ -377,25 +377,30 @@ function CampaignTable({ rows }: { rows: { key: string; campaign: string; channe
 
 // ─── Page ────────────────────────────────────────────────────────────────────
 
+// Pixel events that are steps before a lead. Off by default so "Conversions" = leads
+// (Meta: Form Submitted, the thank-you page event; Google: calls). Still selectable in the filter.
+const DEFAULT_OFF_LABELS: ReadonlySet<string> = new Set(['Consultation Form Started']);
+
 export default function AuritDashboardClient({ data }: { data: AuritDashboardData }) {
   const { channelRows, conversionTypes, campaignRows, timeSeries, lastSyncedDate, weeklyReadout } = data;
 
-  // Unchecked types are tracked (not checked ones) so new types appear selected by default.
-  const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
+  // Types are selected by default except DEFAULT_OFF_LABELS (steps before a lead, not leads), so the
+  // KPIs show real leads. The user's own checks/unchecks are kept as overrides (on/off sets).
+  const [forcedOff, setForcedOff] = useState<ReadonlySet<string>>(new Set());
+  const [forcedOn, setForcedOn] = useState<ReadonlySet<string>>(new Set());
+  const isOn = (type: AuritConversionType) =>
+    forcedOn.has(type.key) || (!forcedOff.has(type.key) && !DEFAULT_OFF_LABELS.has(type.label));
   const selected = useMemo(
-    () => new Set(conversionTypes.map(type => type.key).filter(key => !excluded.has(key))),
-    [conversionTypes, excluded],
+    () => new Set(conversionTypes.filter(isOn).map(type => type.key)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [conversionTypes, forcedOff, forcedOn],
   );
-  const toggle = (key: string) => setExcluded(prev => {
-    const next = new Set(prev);
-    if (next.has(key)) next.delete(key); else next.add(key);
-    return next;
-  });
-  const setMany = (keys: string[], on: boolean) => setExcluded(prev => {
-    const next = new Set(prev);
-    for (const key of keys) { if (on) next.delete(key); else next.add(key); }
-    return next;
-  });
+  const setOne = (key: string, on: boolean) => {
+    setForcedOn(prev => { const next = new Set(prev); if (on) next.add(key); else next.delete(key); return next; });
+    setForcedOff(prev => { const next = new Set(prev); if (on) next.delete(key); else next.add(key); return next; });
+  };
+  const toggle = (key: string) => setOne(key, !selected.has(key));
+  const setMany = (keys: string[], on: boolean) => keys.forEach(key => setOne(key, on));
 
   const totals = channelRows.reduce(
     (acc, row) => ({

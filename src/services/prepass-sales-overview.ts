@@ -11,7 +11,8 @@ const rpcCache = unstable_cache(
     if (error || data == null) throw new Error(error?.message ?? 'empty result');
     return data as unknown;
   },
-  ['prepass-sales-overview-rpc-v1'],
+  // v2 (2026-12-04): drops results cached while a same-named summary function had replaced prepass_enrollment_tracking.
+  ['prepass-sales-overview-rpc-v2'],
   { revalidate: 3600, tags: ['prepass-sales-overview'] },
 );
 

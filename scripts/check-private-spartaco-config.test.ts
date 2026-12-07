@@ -22,6 +22,13 @@ test('private configuration is validated, additive, and fails closed without lea
     const blended = {...fixture, paidMetricsSource:'campaign_with_meta_ads', includeLeadCampaignPurchases:true, includeSalesCampaignLeads:true, paidRevenueSpendScope:'all_paid'};
     process.env.SPARTACO_PRIVATE_WRAPUPS_JSON = JSON.stringify([blended]);
     assert.deepEqual(getPrivateSpartacoWrapups(), [blended]);
+    const scopedSocial = {...fixture, socialProductNames: ['Synthetic exact product']};
+    process.env.SPARTACO_PRIVATE_WRAPUPS_JSON = JSON.stringify([scopedSocial]);
+    assert.deepEqual(getPrivateSpartacoWrapups(), [scopedSocial]);
+    for (const socialProductNames of [[], [''], 'Synthetic exact product']) {
+      process.env.SPARTACO_PRIVATE_WRAPUPS_JSON = JSON.stringify([{...fixture, socialProductNames}]);
+      assert.throws(getPrivateSpartacoWrapups, {message:'Invalid private saved report configuration'});
+    }
     for (const invalid of [{paidMetricsSource:'unsupported'}, {includeLeadCampaignPurchases:'true'}, {paidRevenueSpendScope:'sales_only'}]) {
       process.env.SPARTACO_PRIVATE_WRAPUPS_JSON = JSON.stringify([{...fixture, ...invalid}]);
       assert.throws(getPrivateSpartacoWrapups, {message:'Invalid private saved report configuration'});

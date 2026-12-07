@@ -63,7 +63,6 @@ function Card({ title, subtitle, children }: { title: string; subtitle?: string;
 const callWon = (r: { call_e_won?: number; call_c_won?: number }, view: SegmentView) => (view === 'cohort' ? r.call_c_won : r.call_e_won) ?? 0;
 const metaWon = (r: { meta_e_won?: number; meta_c_won?: number }, view: SegmentView) => (view === 'cohort' ? r.meta_c_won : r.meta_e_won) ?? 0;
 const enrollWon = (r: { enroll_e_won?: number; enroll_c_won?: number }, view: SegmentView) => (view === 'cohort' ? r.enroll_c_won : r.enroll_e_won) ?? 0;
-const matchedWon = (r: { call_e_won?: number; call_c_won?: number; meta_e_won?: number; meta_c_won?: number; enroll_e_won?: number; enroll_c_won?: number }, view: SegmentView) => callWon(r, view) + metaWon(r, view) + enrollWon(r, view);
 
 const pick = (r: { c_mql: number; c_sql: number; c_won: number; e_mql: number; e_sql: number; e_won: number }, view: SegmentView) =>
   view === 'cohort' ? { mql: r.c_mql, sql: r.c_sql, won: r.c_won } : { mql: r.e_mql, sql: r.e_sql, won: r.e_won };
@@ -80,6 +79,9 @@ function Delta({ cur, prev, lowerBetter = false }: { cur: number | null; prev: n
   );
 }
 
+/** Before the Nov 27, 2026 break about 97% of Meta lead-form leads reached Marketo; under 80% means the connection is failing. */
+const META_ARRIVAL_FLOOR = 0.8;
+
 const ratio = (spend: number | null | undefined, n: number) => (spend != null && spend > 0 && n > 0 ? spend / n : null);
 const rate = (n: number, d: number) => (d > 0 ? `${((100 * n) / d).toFixed(1)}%` : '—');
 const BAND_ORDER = ['1-5', '6-50', '51-100', '101-500', '500+', 'Not given'];
@@ -88,34 +90,29 @@ function dataThrough(d: string | null) {
   return d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'unknown';
 }
 
-/** Marketo people vs what Meta reports as leads, for campaigns in this segment. Flags campaigns where Marketo has well under what the platform claims. */
-export function ReconBlock({ data }: { data: SegmentReportData }) {
-  const own = data.campaigns.filter((c) => c.campaign_segment === data.segment);
-  const meta = own.filter((c) => (c.lead_actions ?? 0) > 0);
-  const contactActions = own.reduce((a, c) => a + (c.contact_actions ?? 0), 0);
-  const flagged = meta.filter((c) => (c.lead_actions ?? 0) >= 20 && c.leads / (c.lead_actions ?? 1) < 0.6);
+/** Share of Meta lead-form leads found in Marketo for this segment's period, and whether it is low enough to flag. */
+export function metaArrival(data: SegmentReportData) {
   const forms = data.meta_forms?.forms ?? 0;
   const found = data.meta_forms?.found ?? 0;
-  const tagged = meta.reduce((a, c) => a + c.leads, 0);
-  const platformLeads = meta.reduce((a, c) => a + (c.lead_actions ?? 0), 0);
+  const share = forms > 0 ? found / forms : null;
+  return { forms, found, share, low: share != null && forms >= 20 && share < META_ARRIVAL_FLOOR };
+}
+
+/** Marketo people vs what Meta reports as leads, for campaigns in this segment. */
+export function ReconBlock({ data }: { data: SegmentReportData }) {
+  const own = data.campaigns.filter((c) => c.campaign_segment === data.segment);
+  const contactActions = own.reduce((a, c) => a + (c.contact_actions ?? 0), 0);
+  const { forms, found, share, low } = metaArrival(data);
   return (
     <div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
-          <div className="text-2xl font-semibold text-gray-950">{forms > 0 ? `${Math.round((100 * found) / forms)}%` : '—'}</div>
-          <div className="mt-1 text-xs leading-5 text-gray-500">of {fmtNumber(forms)} Meta lead-form leads are found in Marketo by email. {fmtNumber(forms - found)} never reached Marketo</div>
-        </div>
-        <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
-          <div className="text-2xl font-semibold text-gray-950">{platformLeads > 0 ? `${Math.round((100 * tagged) / platformLeads)}%` : '—'}</div>
-          <div className="mt-1 text-xs leading-5 text-gray-500">carry the campaign tag in Marketo ({fmtNumber(tagged)} of {fmtNumber(platformLeads)}). The rest are existing contacts or lost the tag, and are matched through the lead form instead</div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className={cn('rounded-xl border p-4', low ? 'border-amber-200 bg-amber-50' : 'border-gray-100 bg-gray-50')}>
+          <div className={cn('text-2xl font-semibold', low ? 'text-amber-900' : 'text-gray-950')}>{share != null ? `${Math.round(100 * share)}%` : '—'}</div>
+          <div className={cn('mt-1 text-xs leading-5', low ? 'text-amber-900' : 'text-gray-500')}>of {fmtNumber(forms)} Meta lead-form leads are found in Marketo by email. {fmtNumber(forms - found)} never reached Marketo{low ? '. Normally about 97% arrive, so check the Meta to Marketo lead connection' : ''}</div>
         </div>
         <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
           <div className="text-2xl font-semibold text-gray-950">{fmtNumber(contactActions)}</div>
           <div className="mt-1 text-xs leading-5 text-gray-500">website conversions Meta calls leads or contacts. They are page events, not form fills, so they will not match Marketo people</div>
-        </div>
-        <div className="rounded-xl border border-gray-100 bg-gray-50 p-4">
-          <div className="text-2xl font-semibold text-gray-950">{flagged.length}</div>
-          <div className="mt-1 text-xs leading-5 text-gray-500">campaigns where under 60% of platform leads carry the tag (shaded in the table)</div>
         </div>
       </div>
       {data.unmapped_spend.length > 0 && (
@@ -127,7 +124,7 @@ export function ReconBlock({ data }: { data: SegmentReportData }) {
   );
 }
 
-export function SegmentTab({ data, comp, extras, compExtras, media, view, basePath, search, crossover, fleet100 }: { fleet100?: Fleet100Summary | null; compExtras?: SegmentExtras | null; media?: SegmentMedia | null; crossover?: { counted_in: string; leads: number; mql: number; won: number }[]; data: SegmentReportData; comp?: SegmentReportData | null; extras?: SegmentExtras | null; view: SegmentView; basePath: string; search: Record<string, string | undefined> }) {
+export function SegmentTab({ data, comp, extras, compExtras, media, view, basePath, search, fleet100 }: { fleet100?: Fleet100Summary | null; compExtras?: SegmentExtras | null; media?: SegmentMedia | null; data: SegmentReportData; comp?: SegmentReportData | null; extras?: SegmentExtras | null; view: SegmentView; basePath: string; search: Record<string, string | undefined> }) {
   const t = pick(data.totals, view);
   const tp = comp ? pick(comp.totals, view) : null;
   const spend = data.segment_spend;
@@ -149,7 +146,7 @@ export function SegmentTab({ data, comp, extras, compExtras, media, view, basePa
     { label: 'Leads', value: fmtNumber(data.totals.leads), cur: data.totals.leads, prev: comp ? comp.totals.leads : null },
     { label: 'MQL', value: fmtNumber(t.mql), cur: t.mql, prev: tp ? tp.mql : null },
     { label: 'SQL', value: fmtNumber(t.sql), cur: t.sql, prev: tp ? tp.sql : null },
-    { label: 'Closed won', value: fmtNumber(t.won), note: salesInHubspot ? 'Sales for these campaigns close in HubSpot, so Marketo shows only a few' : wonViaCalls + wonViaMeta + wonViaEnroll > 0 ? `${fmtNumber(wonViaCalls)} matched through phone calls, ${fmtNumber(wonViaMeta)} through Meta lead forms, ${fmtNumber(wonViaEnroll)} through enrollment tracking` : undefined, cur: t.won, prev: tp ? tp.won : null },
+    { label: 'Closed won', value: fmtNumber(t.won), note: salesInHubspot ? 'Sales for these campaigns close in HubSpot, so Marketo shows only a few' : wonViaCalls + wonViaMeta + wonViaEnroll > 0 ? `${fmtNumber(wonViaCalls)} credited through phone calls, ${fmtNumber(wonViaMeta)} through Meta lead forms, ${fmtNumber(wonViaEnroll)} through enrollment tracking` : undefined, cur: t.won, prev: tp ? tp.won : null },
   ];
   const costCards: { label: string; cur: number | null; prev: number | null; north: boolean; note?: string }[] = [
     { label: 'Cost per lead', cur: ratio(spend, data.totals.leads), prev: comp ? ratio(comp.segment_spend, comp.totals.leads) : null, north: false },
@@ -172,9 +169,15 @@ export function SegmentTab({ data, comp, extras, compExtras, media, view, basePa
     : [];
   const mqlGoal = MQL_GOALS[data.segment];
   const mediaByLabel = new Map((media?.campaigns ?? []).map((c) => [c.label, c]));
+  const arrival = metaArrival(data);
 
   return (
     <div className="space-y-6">
+      {arrival.low && (
+        <p className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+          Only {Math.round(100 * (arrival.share ?? 0))}% of Meta lead-form leads in this period reached Marketo ({fmtNumber(arrival.found)} of {fmtNumber(arrival.forms)}). The rest never arrived, so leads, MQLs and wins from Meta read low here and the cost per result reads high. Normally about 97% arrive.
+        </p>
+      )}
       <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex rounded-xl border border-gray-200 p-1 text-sm font-semibold">
@@ -261,38 +264,26 @@ export function SegmentTab({ data, comp, extras, compExtras, media, view, basePa
         </p>
       )}
 
-      {crossover && crossover.length > 0 && (
-        <p className="rounded-2xl border border-gray-100 bg-white p-4 text-sm leading-6 text-gray-700 shadow-sm">
-          {crossover.map((c) => `${fmtNumber(c.leads)} people from ${data.segment} campaigns were counted in ${c.counted_in} instead (${fmtNumber(c.mql)} became MQL, ${fmtNumber(c.won)} won)`).join('; ')}
-          {' '}because their fleet is 100 or more vehicles. Each person is counted once, so they are not in the {data.segment} numbers above. The campaigns&apos; spend stays with {data.segment}, so cost per lead here reads a little high.
-        </p>
-      )}
-
       {isAbm && fleet100 && <Fleet100Panel f={fleet100} />}
 
-      <Card title="Where the results come from, by campaign" subtitle="Spend and platform leads are only shown against a campaign's own segment, so nothing is counted twice. Shaded cells are campaigns where under 60% of the leads Meta reports carry that campaign's tag in Marketo. Untagged people are still matched to their campaign through the Meta lead form or a phone call, shown under &quot;Of which matched&quot;.">
+      <Card title="Where the results come from, by campaign" subtitle="Spend is only shown against a campaign's own segment, so nothing is counted twice.">
         <div className="overflow-x-auto rounded-xl border border-gray-100">
           <table className="min-w-full divide-y divide-gray-100">
             <thead className="bg-gray-50">
-              <tr><Th left>Campaign</Th><Th>Spend</Th><Th>Clicks</Th><Th>Impressions</Th><Th>Leads</Th><Th>Cost per lead</Th><Th>MQL</Th><Th>SQL</Th><Th>Won</Th><Th>Of which matched</Th><Th>Cost per MQL</Th><Th>Cost per won</Th><Th>Platform leads</Th><Th>Tagged in Marketo</Th></tr>
+              <tr><Th left>Campaign</Th><Th>Spend</Th><Th>Clicks</Th><Th>Impressions</Th><Th>Leads</Th><Th>Cost per lead</Th><Th>MQL</Th><Th>SQL</Th><Th>Won</Th><Th>Cost per MQL</Th><Th>Cost per won</Th></tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {rows.map((c: SegmentCampaignRow) => {
                 const m = pick(c, view);
                 const own = c.campaign_segment === data.segment;
-                const pl = own ? c.lead_actions : null;
-                const ratio = pl && pl > 0 ? c.leads / pl : null;
-                const warn = ratio != null && pl != null && pl >= 20 && ratio < 0.6;
                 return (
                   <tr key={c.label}>
                     <Td left strong>
                       {c.label}
                       {!own && c.campaign_segment && <span className="ml-2 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">from a {c.campaign_segment} campaign</span>}
                     </Td>
-                    <Td>{own ? money(c.spend) : '—'}</Td><Td>{own && mediaByLabel.has(c.label) ? fmtNumber(mediaByLabel.get(c.label)!.clicks) : '—'}</Td><Td>{own && mediaByLabel.has(c.label) ? fmtNumber(mediaByLabel.get(c.label)!.impressions) : '—'}</Td><Td>{fmtNumber(c.leads)}</Td><Td>{own ? per(c.spend, c.leads) : '—'}</Td><Td>{fmtNumber(m.mql)}</Td><Td>{fmtNumber(m.sql)}</Td><Td>{fmtNumber(m.won)}</Td><Td>{matchedWon(c, view) > 0 ? fmtNumber(matchedWon(c, view)) : '—'}</Td>
+                    <Td>{own ? money(c.spend) : '—'}</Td><Td>{own && mediaByLabel.has(c.label) ? fmtNumber(mediaByLabel.get(c.label)!.clicks) : '—'}</Td><Td>{own && mediaByLabel.has(c.label) ? fmtNumber(mediaByLabel.get(c.label)!.impressions) : '—'}</Td><Td>{fmtNumber(c.leads)}</Td><Td>{own ? per(c.spend, c.leads) : '—'}</Td><Td>{fmtNumber(m.mql)}</Td><Td>{fmtNumber(m.sql)}</Td><Td>{fmtNumber(m.won)}</Td>
                     <Td>{own ? per(c.spend, m.mql) : '—'}</Td><Td>{own ? per(c.spend, m.won) : '—'}</Td>
-                    <Td>{pl && pl > 0 ? fmtNumber(pl) : (c.contact_actions ?? 0) > 0 ? `${fmtNumber(c.contact_actions ?? 0)} page events` : '—'}</Td>
-                    <Td warn={warn}>{ratio != null ? `${Math.round(ratio * 100)}%` : '—'}</Td>
                   </tr>
                 );
               })}
@@ -406,10 +397,9 @@ export function SegmentTab({ data, comp, extras, compExtras, media, view, basePa
       <details className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
         <summary className="cursor-pointer text-lg font-semibold text-gray-950">How this is counted</summary>
         <div className="mt-3 space-y-2 text-sm leading-6 text-gray-600">
-          <p>Each person is counted once, in one segment. A fleet of 100 or more vehicles is ABM, whichever campaign brought them in. Everyone else takes the segment of their campaign: SMB, ABM or FD360. Campaigns are matched to their segment by campaign ID first, then by name or UTM text, using a map that was filled in automatically from the campaign names and can be corrected.</p>
-          <p>Wins come from Marketo closed-won dates. A person with a campaign tag keeps it. A person with no tag is credited to the Meta lead form they submitted (matched to their Marketo record by email), and failing that to the Google ad campaign of their first matching phone call (if they had not won yet or won within 60 days after that call). Nobody is credited twice. The &quot;of which matched&quot; column shows how many wins were credited this way.</p>
-          <p>Meta &quot;leads&quot; on website campaigns are page events, not form fills, which is why they are shown separately from lead-form leads.</p>
-          <p>This tab is comparison only and does not change any existing PrePass report.</p>
+          <p>Each person is counted once, in one segment: the segment of the campaign that brought them in (SMB, ABM, or FD360 + Compliance), whatever their fleet size. Leads with a fleet of 100 or more vehicles are reported separately on the ABM tab, wherever they came from. Campaigns are tied to their segment by campaign ID first, then by name or UTM text, using a campaign map that can be corrected.</p>
+          <p>Wins come from Marketo closed-won dates. A person with a campaign tag keeps it. A person with no tag is credited to the Meta lead form they submitted (found in Marketo by email), then to the enrollment they started, then to the Google ad campaign of their first phone call (if they had not won yet or won within 60 days after that call), and last to the Google campaign of their ad click ID. Nobody is credited twice. The note under Closed won shows how many wins were credited each way.</p>
+          <p>Meta &quot;leads&quot; on website campaigns are page events, not form fills, which is why they are shown separately from lead-form leads in Platform against Marketo.</p>
         </div>
       </details>
     </div>

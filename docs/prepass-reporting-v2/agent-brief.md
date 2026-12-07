@@ -45,6 +45,7 @@ State the window, the data-through date from `prepass_v2_data_status`, and wheth
 - Do not say sales rep calls or emails are tracked. They are not in Marketo.
 - FD360 includes the Compliance campaigns. FD360 + Compliance sales close in HubSpot, so do not report cost per closed won for FD360; use leads, MQLs and cost per MQL. Percentages on FD360 swing because the numbers are small.
 - Do not treat the newest 1 to 2 days as final; Marketo records arrive late.
+- Meta lead-form leads stopped reaching Marketo on 2026-11-27 (open as of 2026-12-07). Meta leads, MQLs and wins from Nov 28 read low and Meta cost per MQL reads high until they are imported; say so whenever you report Meta or SMB results for those dates.
 - Do not give campaign-level credit for ADS_UNIDENTIFIED. Meta click IDs cannot be tied to a campaign; Google click IDs older than 90 days cannot either.
 - Partner campaigns are intentionally unassigned and are not in SMB, ABM or FD360.
 - Never present a click ID, email or person id in a customer-facing summary.

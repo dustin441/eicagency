@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { GitCompareArrows } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const REPORTING_V2_LINKS = [
@@ -32,9 +31,6 @@ export default function ReportingV2Shell({
           <p className="text-sm font-semibold text-brand-forest">PrePass Reporting v2</p>
           <h1 className="mt-1 text-2xl font-bold text-gray-950">{title}</h1>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-gray-500">{description}</p>
-        </div>
-        <div className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm text-gray-600">
-          <GitCompareArrows className="h-4 w-4" /> Comparison only, no cutover
         </div>
       </header>
 

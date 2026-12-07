@@ -12,7 +12,8 @@ const rpcCache = unstable_cache(
     return data as unknown;
   },
   // v2 (2026-12-04): drops results cached while a same-named summary function had replaced prepass_enrollment_tracking.
-  ['prepass-sales-overview-rpc-v2'],
+  // v3 (2026-12-07): prepass_sales_overview now also returns `imports`.
+  ['prepass-sales-overview-rpc-v3'],
   { revalidate: 3600, tags: ['prepass-sales-overview'] },
 );
 
@@ -81,6 +82,8 @@ export type SalesOverviewData = {
   events: SalesOverviewEventRow[];
   spend: SalesOverviewSpendRow[];
   campaigns: SalesOverviewCampaignRow[];
+  /** People created in the period by a Marketo list import. Still counted as leads; shown so a large import is visible. */
+  imports?: { people: number; prospect_lists: number; days: number };
   match: {
     meta_people_matched: number;
     meta_people_total: number;

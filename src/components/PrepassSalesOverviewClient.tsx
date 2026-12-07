@@ -168,7 +168,7 @@ export default function PrepassSalesOverviewClient({ data, yoy, journey, afterYo
             <div className="text-sm leading-6 text-gray-700">
               {partialCoverage && (
                 <p className="font-semibold text-amber-950">
-                  Early test data. Only people created since {completeFrom!.slice(0, 10)} are loaded. Leads before that date are incomplete, and MQL, SQL and closed-won for contacts created earlier are not included, so they are understated, most of all closed-won.
+                  Marketo history in the warehouse starts {completeFrom!.slice(0, 10)}. Leads before that date are incomplete, and MQL, SQL and closed-won for contacts created earlier are not included, so they read low, most of all closed-won.
                 </p>
               )}
               <p className={partialCoverage ? 'mt-1 text-amber-900' : ''}>
@@ -190,6 +190,12 @@ export default function PrepassSalesOverviewClient({ data, yoy, journey, afterYo
             <p className="mt-1 text-xs text-gray-500">
               {s.key === 'lead' ? 'People created in the period' : s.key === 'mql' ? 'Marketo MQL date in the period' : s.key === 'sql' ? 'Marketo SQL date in the period' : 'Marketo closed-won date in the period'}
             </p>
+            {s.key === 'lead' && (data.imports?.people ?? 0) > 0 && (
+              <p className={cn('mt-1 text-xs', (data.imports!.people / Math.max(totals.lead ?? 0, 1)) >= 0.25 ? 'font-semibold text-amber-800' : 'text-gray-500')}>
+                Includes {fmtNumber(data.imports!.people)} added by Marketo list import
+                {data.imports!.prospect_lists > 0 ? `, ${fmtNumber(data.imports!.prospect_lists)} of them prospect lists (External Referral or no source)` : ''}.
+              </p>
+            )}
           </article>
         ))}
       </section>
@@ -384,7 +390,7 @@ export default function PrepassSalesOverviewClient({ data, yoy, journey, afterYo
         </TableWrap>
       </Card>
 
-      <Card title="Paid ads: spend against pipeline" subtitle="Ad spend comes from the warehouse tables for each platform. Marketo people are matched to campaigns by campaign ID for Meta and by campaign name for Google, so spend sits next to the MQLs, SQLs and closed-won it produced. Cost per closed won is the North Star. Lower is better.">
+      <Card title="Paid ads: spend against pipeline" subtitle="Ad spend comes from the warehouse tables for each platform. Marketo people are tied to campaigns by campaign ID for Meta and by campaign name for Google, so spend sits next to the MQLs, SQLs and closed-won it produced. Cost per closed won is the North Star. Lower is better.">
         <div className="mb-4 flex flex-wrap gap-2">
           {data.spend.map((s) => {
             const stale = s.last_day ? daysBetween(s.last_day, data.window.end) > 3 : true;
@@ -422,7 +428,7 @@ export default function PrepassSalesOverviewClient({ data, yoy, journey, afterYo
                 </tr>
               ))}
               <tr className="bg-gray-50">
-                <Td right={false} strong>Total, matched and unmatched spend</Td><Td>{''}</Td>
+                <Td right={false} strong>Total</Td><Td>{''}</Td>
                 <Td strong>{fmtCurrency(campaignTotals.spend)}</Td><Td strong>{fmtNumber(campaignTotals.leads)}</Td><Td strong>{fmtNumber(campaignTotals.mqls)}</Td><Td strong>{fmtNumber(campaignTotals.sqls)}</Td><Td strong>{fmtNumber(campaignTotals.won)}</Td>
                 <Td strong>{money(cost(campaignTotals.spend, campaignTotals.mqls))}</Td><Td strong>{money(cost(campaignTotals.spend, campaignTotals.sqls))}</Td><Td strong>{money(cost(campaignTotals.spend, campaignTotals.won))}</Td>
               </tr>
@@ -430,9 +436,7 @@ export default function PrepassSalesOverviewClient({ data, yoy, journey, afterYo
           </table>
         </TableWrap>
         <ul className="mt-3 space-y-1 text-xs leading-5 text-gray-500">
-          <li>Meta: {fmtNumber(data.match.meta_people_matched)} of {fmtNumber(data.match.meta_people_total)} paid-social people matched to a campaign by ID, covering {fmtCurrency(data.match.meta_spend_matched)} of spend.</li>
-          <li>Google: {fmtNumber(data.match.google_people_matched)} of {fmtNumber(data.match.google_people_total)} paid-search people matched to a campaign by name, covering {fmtCurrency(data.match.google_spend_matched)} of spend. Unmatched people usually carry a campaign name that differs from the Google campaign name.</li>
-          <li>Recent leads have not had time to close, so cost per won falls as the period matures. Campaigns with spend but no matched people show zeros, not missing data.</li>
+          <li>Recent leads have not had time to close, so cost per won falls as the period matures. Campaigns with spend but no people tied to them show zeros, not missing data.</li>
           <li>LinkedIn and StackAdapt spend is shown above but not matched to people yet. Microsoft Ads, TikTok and GroundTruth are not in the warehouse.</li>
         </ul>
       </Card>
@@ -481,7 +485,8 @@ export default function PrepassSalesOverviewClient({ data, yoy, journey, afterYo
         <div className="mt-3 space-y-2 text-sm leading-6 text-gray-600">
           <p>Marketo stages are not a strict funnel. Some people have an SQL date without an MQL date, and many closed-won customers have no MQL or SQL date at all, so rates can pass 100% or look very low. Counting each stage on its own date avoids most of that.</p>
           <p>Channels come from one mapping on Marketo lead source, UTM medium and UTM source. Events appear as UTM medium Event, Booth Badge Scan or webinar, with the event name in UTM source. The mapping is one database function and is easy to refine.</p>
-          <p>This tab is comparison only. It reads a separate Marketo mirror and does not change any existing PrePass report or the legacy numbers.</p>
+          <p>Leads include people Marketo added by list import, such as the monthly prospect lists and trade-show scans. When an import lands in the period, the Leads card says how many.</p>
+          <p>This tab reads a nightly Marketo mirror, separate from the legacy PrePass report.</p>
         </div>
       </details>
     </div>

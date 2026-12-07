@@ -1,9 +1,11 @@
 # Known gaps and open items
 
-Last reviewed 2026-12-04. Remove an item when it is fixed; add the date and fix to decisions-and-lessons.md.
+Last reviewed 2026-12-07. Remove an item when it is fixed; add the date and fix to decisions-and-lessons.md.
 
 ## Tracking and attribution
 
+- **Meta lead-form leads have not reached Marketo since 2026-11-27 (open, urgent).** About 200 new leads from Nov 28 to Dec 6. The connector creates people through the Marketo API; whether it is PrePass's Marketo Facebook Lead Ads connection or our n8n workflow "Meta Lead Ads → Marketo Attribution Enrichment" (not open to MCP) is not yet confirmed. Meta keeps form leads downloadable for 90 days; the lead ids are in `prepass_meta_lead_identity` where `mk.mv_meta_lead_match.found` is false. Until fixed and back-filled, Meta leads, MQLs and wins from Nov 28 read low and Meta cost per MQL reads high.
+- **Leads include list imports.** Monthly prospect lists (External Referral or blank lead source, 2,000 to 8,500 a month) count as leads on the Sales Overview. Whether they should is for PrePass to decide; the Leads card shows the import count.
 - **Most closed won has no ad credit (about 85%).** Enrollment is the biggest source (about 700 a month). Capture coverage is 44% for recent enrollments; the rest have no capture row. Per-path coverage is unknown until enough captures carry the path (view `prepass_enrollment_capture_by_path`).
 - **Meta click IDs cannot be resolved to a campaign**, so they stay in "Ads, campaign not identified".
 - **Google click IDs older than 90 days cannot be resolved** (Google limit).
@@ -28,7 +30,7 @@ Last reviewed 2026-12-04. Remove an item when it is fixed; add the date and fix 
 - **About 33% of ad-credited people have an MQL date before they were created**, a Marketo quirk that shifts monthly cohort counts slightly.
 - **The Marketo smart list "Reporting v2 | Full Marketo Snapshot" (about 641,000 people) does not open in the browser**, and the mirror holds about 305,000 people (created 2024 or later). The all-time count in Marketo for 2025 onward has not been compared to the mirror.
 - **Spend history for 2025 includes about $35K Partner spend that no segment shows.**
-- **`budgets` has one row per segment and no month**, so changing next month's budget overwrites this month's. December 2026: SMB $115K (Adolfo says $120K was agreed with Mike for November; confirm), ABM $10K, FD360/Compliance $15K (confirmed by Dustin 12-04). The `meta_spent` and `google_spent` columns are stale and nothing in v2 reads them.
+- **`budgets` has one row per segment and no month**, so changing next month's budget overwrites this month's. December 2026: SMB $115K and ABM $10K (Mike on the 12-04 client call), FD360/Compliance $15K (Dustin 12-04; Nikki said on the same call she thought Compliance was meant to be $12K, to confirm). The `meta_spent` and `google_spent` columns are stale and nothing in v2 reads them.
 - **`prepass_v2_fleet100_daily` is not exposed through the Hermes proxy** (only the three views in agent-brief.md are). The ABM page shows it.
 - **New campaigns named with a prefix (`ABM | ...`) instead of a bracket tag (`[ABM]`) are not auto-mapped.** `ABM | PrePass | MOF | AI Toll Insights Webinar | Traffic` was mapped by hand on 2026-12-04.
 

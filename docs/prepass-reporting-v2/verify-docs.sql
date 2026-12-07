@@ -43,5 +43,12 @@ select count(*) > 0 as hermes_view_has_unidentified from public.prepass_v2_segme
 -- 8. Placeholder trigger on the capture queue is in place
 select count(*) = 1 as trigger_present from pg_trigger where tgname = 'prepass_clean_attribution_before' and not tgisinternal;
 
--- 9. Scheduled jobs inside Supabase (docs list two pg_cron jobs; the Marketo load and refresh are on the VPS)
+-- 9. Scheduled jobs inside Supabase (docs list three pg_cron jobs, including prepass-meta-lead-arrival-check at 5 10 * * *; the Marketo load and refresh are on the VPS)
 select jobname, schedule, active from cron.job order by 1;
+
+-- 10. Meta lead-form arrival check exists and is scheduled (docs: qa-and-health.md, meta_lead_arrival). Both true.
+select to_regprocedure('public.prepass_check_meta_lead_arrival()') is not null as check_exists,
+       exists (select 1 from cron.job where jobname = 'prepass-meta-lead-arrival-check' and active) as check_scheduled;
+
+-- 11. Sales Overview returns the list-import count (docs: data-dictionary.md). Must be true.
+select (public.prepass_sales_overview(current_date - 7, current_date - 1) ? 'imports') as sales_overview_has_imports;

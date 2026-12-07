@@ -120,6 +120,7 @@ export function BudgetPacing({ d, isAdmin, updateBudget }: { d: Pick<FocusStats,
   const expectedPct  = (dayOfMonth / daysInMonth) * 100;
   const expectedSpend = d.budget * (expectedPct / 100);
   const pacingDelta  = totalSpent - expectedSpend;    // positive = ahead of pace
+  const onPace       = Math.abs(pacingDelta) <= d.budget * 0.02; // within 2% of the monthly budget
 
   // Bar color: red if over budget, orange if >90% of expected, green otherwise
   const barColor = isOver
@@ -137,13 +138,13 @@ export function BudgetPacing({ d, isAdmin, updateBudget }: { d: Pick<FocusStats,
           <p className="text-sm font-semibold text-gray-500 mt-0.5">{monthName} · Day {dayOfMonth} of {daysInMonth}</p>
           <p className="text-xs text-gray-500 mt-1">Current month through yesterday · All channels · Independent of date and channel filters</p>
         </div>
-        {/* Over / Under badge */}
+        {/* Pacing badge: against where spend should be by yesterday, not against the whole month's budget */}
         <div className={cn(
           'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-bold',
-          isOver ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700'
+          isOver ? 'bg-red-50 text-red-600' : onPace ? 'bg-emerald-50 text-emerald-700' : pacingDelta > 0 ? 'bg-orange-50 text-brand-orange' : 'bg-amber-50 text-amber-800'
         )}>
-          {isOver ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownRight className="w-4 h-4" />}
-          {isOver ? 'Over' : 'Under'} by {fmt$(Math.abs(overage))}
+          {isOver || pacingDelta > 0 ? <ArrowUpRight className="w-4 h-4" /> : <ArrowDownRight className="w-4 h-4" />}
+          {isOver ? `Over budget by ${fmt$(Math.abs(overage))}` : onPace ? 'On pace' : pacingDelta > 0 ? `Ahead of pace by ${fmt$(pacingDelta)}` : `Behind pace by ${fmt$(Math.abs(pacingDelta))}`}
         </div>
       </div>
 

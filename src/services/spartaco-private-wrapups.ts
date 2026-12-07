@@ -26,6 +26,7 @@ const schema = z.array(z.object({
   canClaim: z.array(text), cannotClaim: z.array(text),
   recommendations: z.array(text), caveats: z.array(text),
   emailSearchTerms: z.array(text).optional(),
+  socialProductNames: z.array(text).min(1).optional(),
   paidMetricsSource: z.enum(['campaign', 'campaign_with_meta_ads']).optional(),
   includeLeadCampaignPurchases: z.boolean().optional(),
   includeSalesCampaignLeads: z.boolean().optional(),

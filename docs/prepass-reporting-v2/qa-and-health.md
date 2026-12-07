@@ -13,6 +13,7 @@
 | `google_spend_vs_api`, `meta_spend_vs_api` | Seven days of warehouse spend match Google Ads and Meta within 2% or $25 per day |
 | `closed_won_tie` | Closed won in the last 30 days in the report matches the raw Marketo mirror |
 | `marketo_sample` | About 200 random people match Marketo on MQL, SQL and closed won dates |
+| `meta_lead_arrival` | At least 80% of Meta lead-form leads 1 to 5 days old are found in Marketo (normally about 97%). Runs from Supabase pg_cron at 10:05 UTC, not the VPS job. Added 2026-12-07 after the connector stopped on 2026-11-27 |
 | `enrollment_capture_queue` | Share of captures 3 to 14 days old that reached a Marketo person (a warning, not a failure; about 66% on 2026-12-02) |
 
 Open issues become ClickUp tasks (list "N8N Errors"). Anything merely stale or stuck is fixed silently; anything that would change data or schema needs a decision.

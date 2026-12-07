@@ -221,15 +221,3 @@ export async function fetchPrepassUnidentifiedAds(start: string, end: string): P
   }
 }
 
-// ── How much of online enrollment can be tied to a campaign ──
-export type EnrollmentTracking = { enrollments: number; captured: number; with_source_data: number; credited: number; won: number; won_credited: number };
-
-export async function fetchPrepassEnrollmentTracking(start: string, end: string): Promise<EnrollmentTracking | null> {
-  try {
-    const { data, error } = await createServerSupabaseClient().rpc('prepass_enrollment_tracking', { p_start: start, p_end: end });
-    if (error || !data) return null;
-    return data as EnrollmentTracking;
-  } catch {
-    return null;
-  }
-}

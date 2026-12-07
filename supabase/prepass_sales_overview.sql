@@ -106,6 +106,14 @@ begin
                coalesce(f.leads, 0), coalesce(f.mqls, 0), coalesce(f.sqls, 0), coalesce(f.won, 0)
         from goog_s s left join goog_f f using (k) where s.spend > 0
       ) r),
+    -- People created in the period by a Marketo list import (2026-12-07). They stay in every count; this only says how
+    -- many of the period's leads arrived that way, because one import can be most of a short period (2,023 on Dec 1, 2026).
+    -- prospect_lists = imports whose lead source is External Referral or blank: the monthly prospect lists, not trade-show scans.
+    'imports', (select jsonb_build_object(
+        'people', count(*),
+        'prospect_lists', count(*) filter (where p.lead_source is null or p.lead_source = 'External Referral'),
+        'days', count(distinct (p.created_at at time zone 'UTC')::date))
+      from coh c join mk.person p using (id) where p.original_source_type = 'List import'),
     'match', jsonb_build_object(
       'meta_people_matched', (select coalesce(sum(f.leads), 0) from meta_f f join meta_s s using (cid)),
       'meta_people_total', (select count(*) from coh where channel = 'paid_social'),

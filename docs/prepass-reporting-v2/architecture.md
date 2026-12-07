@@ -28,6 +28,7 @@ Dashboard (Next.js on Vercel)     Read-only Hermes proxy (3 views) -> Mike's and
 | 06:15 daily | `prepass-offline-conversions-refresh` (older pipeline, feeds Google offline conversions) | Supabase pg_cron |
 | 06:30 daily | Marketo load (`people --since-hours 30`, activities, emails, rep touches) then `select mk.refresh_summaries()` with no timeout | Main VPS root cron, `/opt/data/mk-mirror/daily.sh` (per notes of 2026-11-23; confirm before relying on it) |
 | 09:30 daily | Integrity checks: Marketo date sample, spend vs Google and Meta, closed-won tie, unmapped campaigns | Main VPS root cron, `/opt/data/mk-mirror/integrity.py`; results in `prepass_integrity_log` and `prepass_integrity_issues` |
+| 10:05 daily | `prepass-meta-lead-arrival-check`: `prepass_check_meta_lead_arrival()` logs `meta_lead_arrival` and opens or resolves its issue | Supabase pg_cron |
 | every 3 h | n8n workflow "PrePass Data Integrity: open issues to ClickUp" turns open issues into ClickUp tasks (list "N8N Errors", assignee Dustin) | n8n cloud |
 | hourly | "Automated PrePass tracking health alert" comments on ClickUp task 86bbz5e81 (ambiguous and stale enrollment captures, click-ID mismatches) | Automation, not owned by this repo |
 | Mondays, 1st of month | Weekly and monthly readouts that call `get_prepass_period_comparison` (reads v2) | n8n cloud |

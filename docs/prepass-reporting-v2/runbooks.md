@@ -112,3 +112,12 @@ Open `https://app-ab69.marketo.com/leadDatabase/loadLeadDetail?leadId=<id>&acces
 - **Hermes:** it reads the three views through the existing read-only proxy. It does not read these docs. If a Hermes answer is wrong, add it as a comment on the QA task.
 - **Giving an AI tool the full context:** attach `agent-brief.md` first, then the pages it names. Do not add new secrets, sync jobs or tables for this.
 - The table `public.prepass_v2_docs` exists but is empty and unused. Leave it, or drop it when convenient.
+
+## 14. Meta lead-form leads are not reaching Marketo (`meta_lead_arrival`)
+
+1. Confirm the drop: `select (lead_created_at at time zone 'America/Phoenix')::date d, count(*), count(*) filter (where found) from mk.mv_meta_lead_match where lead_created_at >= now() - interval '14 days' group by 1 order by 1;` Normally about 97% are found.
+2. Find when the connector stopped: `select max(created_at) from mk.person where lead_source = 'Advertisement' and lower(utm_source) = 'facebook' and original_source_type = 'Web service API';`
+3. Check the n8n workflow "Meta Lead Ads → Marketo Attribution Enrichment" executions from that time, then PrePass's Facebook Lead Ads connection in Marketo (Admin) and the CRM access in Meta's Leads Access settings. A disconnected page token is the usual cause.
+4. After it is fixed, have PrePass download the missing leads from Meta (kept 90 days) and import them into Marketo. The missing lead ids: `select lead_id, form_id, campaign_id, lead_created_at from public.prepass_meta_lead_identity i join mk.mv_meta_lead_match m using (lead_id) where not m.found and i.lead_created_at >= '<start>';`
+5. The issue resolves itself the first day at least 80% of recent form leads are found again.
+

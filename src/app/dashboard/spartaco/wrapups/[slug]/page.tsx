@@ -330,7 +330,7 @@ function OutcomeAttributionSnapshot({ attribution }: { attribution: SpartacoProd
           <h2 className="mt-2 text-xl font-black text-brand-dark">What ads directly drove — and what they helped create</h2>
         </div>
         <p className="max-w-xl text-sm leading-relaxed text-gray-600">
-          This separates directly attributable paid outcomes from the non-paid landing-page traffic lift that showed up while marketing was live. The goal is to show the digital impact we can measure: eyeballs, sessions, engagement, tracked leads, and online sales.
+          Paid-platform outcomes and GA4 landing-page traffic use different attribution views. GA4 channel groups identify some paid traffic, but unclassified or referral sessions are not proof of organic activity or a marketing halo.
         </p>
       </div>
 
@@ -373,21 +373,21 @@ function OutcomeAttributionSnapshot({ attribution }: { attribution: SpartacoProd
           <p className="text-xs font-black uppercase tracking-widest text-gray-400">Landing-page traffic</p>
           <p className="mt-3 text-4xl font-black text-brand-dark">{fmtNumber(attribution.totalSessions)}</p>
           <p className="text-sm font-semibold text-gray-500">campaign landing-page sessions during campaign</p>
-          <AttributionBar paid={attribution.paidSessions} halo={attribution.haloSessions} total={attribution.totalSessions} />
-          <p className="mt-3 text-xs text-gray-500">{fmtNumber(attribution.haloSessions)} non-paid campaign landing-page sessions showed up while paid media was active.</p>
+          <AttributionBar paid={attribution.paidSessions} halo={attribution.haloSessions} total={attribution.totalSessions} paidLabel="GA4 paid channels" haloLabel="Not identified as paid" />
+          <p className="mt-3 text-xs text-gray-500">{fmtNumber(attribution.haloSessions)} sessions are not identified as paid by GA4 channel grouping. This includes unknown attribution and potentially misclassified paid visits, not only organic traffic.</p>
         </div>
 
         <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-indigo-100">
           <p className="text-xs font-black uppercase tracking-widest text-gray-400">Engaged traffic</p>
           <p className="mt-3 text-4xl font-black text-brand-dark">{fmtNumber(attribution.totalEngagedSessions)}</p>
           <p className="text-sm font-semibold text-gray-500">engaged sessions during campaign</p>
-          <AttributionBar paid={attribution.paidEngagedSessions} halo={attribution.haloEngagedSessions} total={attribution.totalEngagedSessions} />
-          <p className="mt-3 text-xs text-gray-500">Shows paid contribution plus the organic/halo engagement around the product.</p>
+          <AttributionBar paid={attribution.paidEngagedSessions} halo={attribution.haloEngagedSessions} total={attribution.totalEngagedSessions} paidLabel="GA4 paid channels" haloLabel="Not identified as paid" />
+          <p className="mt-3 text-xs text-gray-500">Channel-classified engagement, not a causal or fully attributed split. Nonstandard UTMs can place paid visits in other channel groups.</p>
         </div>
       </div>
 
       <div className="mt-4 rounded-2xl bg-white/70 p-4 text-sm leading-relaxed text-gray-700 ring-1 ring-indigo-100">
-        <strong>Presentation framing:</strong> “Before marketing, landing-page activity was lower. When the campaign turned on, paid media and email created measurable eyeballs, traffic, engaged sessions, and tracked leads. After the campaign, traffic settled back down — showing marketing’s measurable role in campaign attention.”
+        <strong>Reading this comparison:</strong> Before, during and after totals describe observed activity, not a controlled incrementality test. Review campaign length, overlapping flights, attribution limitations and the report methodology before drawing causal conclusions.
       </div>
     </section>
   );
@@ -854,7 +854,16 @@ export default async function SpartacoProductWrapupDetailPage({ params }: { para
       <EmailDetailTable emails={data.emailDetails} />
 
       <MetaAdPerformanceTable ads={data.metaAds} />
-      <SpartacoMetaAdsSection brand={data.config.brand} mode="ALL" ads={data.metaAds} />
+      <SpartacoMetaAdsSection brand={data.config.brand} mode={data.paidOverview.hasLeadCampaign && !data.paidOverview.hasSalesCampaign ? 'LEAD' : 'ALL'} ads={data.metaAds} />
+
+      {data.config.caveats.length > 0 && (
+        <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-gray-200">
+          <h2 className="text-lg font-black text-brand-dark">Methodology and attribution limitations</h2>
+          <ul className="mt-4 space-y-3 text-sm leading-relaxed text-gray-600">
+            {data.config.caveats.map((caveat) => <li key={caveat}>{caveat}</li>)}
+          </ul>
+        </section>
+      )}
     </div>
     </SpartacoPdfReport>
   );

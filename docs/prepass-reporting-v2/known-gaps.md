@@ -1,10 +1,13 @@
 # Known gaps and open items
 
-Last reviewed 2026-12-07. Remove an item when it is fixed; add the date and fix to decisions-and-lessons.md.
+Last reviewed 2026-12-08. Remove an item when it is fixed; add the date and fix to decisions-and-lessons.md.
 
 ## Tracking and attribution
 
-- **Meta lead-form leads have not reached Marketo since 2026-11-27 (open, urgent).** About 200 new leads from Nov 28 to Dec 6. The connector creates people through the Marketo API; whether it is PrePass's Marketo Facebook Lead Ads connection or our n8n workflow "Meta Lead Ads → Marketo Attribution Enrichment" (not open to MCP) is not yet confirmed. Meta keeps form leads downloadable for 90 days; the lead ids are in `prepass_meta_lead_identity` where `mk.mv_meta_lead_match.found` is false. Until fixed and back-filled, Meta leads, MQLs and wins from Nov 28 read low and Meta cost per MQL reads high.
+- **Backfilled Meta leads count on Dec 7 (decision open, Dustin).** The Nov 27 to Dec 7 connector outage is fixed and the missed form fills were loaded (decisions-and-lessons 12-07). The 244 new people count as leads on Dec 7, their Marketo created date, although about 30% filled the form in November. Proposed: date a Meta form lead by its form time (`prepass_meta_lead_identity.lead_created_at`) when that is earlier than the Marketo created date; normal leads would not move. Until decided, Nov 27 to Dec 6 reads low and Dec 7 high for SMB and Meta; the readouts carry this as approved context (`2026-11-meta-lead-form-connector-outage`).
+- **16 backfilled people were skipped** because Marketo holds two records with their email (REST error 1007). PrePass marketing ops should merge them; their row numbers are in n8n execution 243091 of the archived workflow `1D6Ks8LOJ1L9FtZC`.
+- **EIC's Marketo campaign "Add to Marketing Disqualified"** (Zapier Lists for EIC → Meta Qualification Status) flags any new Facebook person not synced to Dynamics within an hour. It flagged the backfilled people because routing ran an hour after they were created. The Meta conversions queue does not read that list (it sends Lead, MQL, SQL and Won only); remove them from "Meta Marketing Disqualified Static" if anything else uses it.
+- **The hourly "tracking health alert" posts a comment on the parent QA task (86bbz5e81) every hour** with almost the same numbers. The readouts now skip those comments; the alert itself still needs moving to a daily post or to the N8N Errors list.
 - **Leads include list imports.** Monthly prospect lists (External Referral or blank lead source, 2,000 to 8,500 a month) count as leads on the Sales Overview. Whether they should is for PrePass to decide; the Leads card shows the import count.
 - **Most closed won has no ad credit (about 85%).** Enrollment is the biggest source (about 700 a month). Capture coverage is 44% for recent enrollments; the rest have no capture row. Per-path coverage is unknown until enough captures carry the path (view `prepass_enrollment_capture_by_path`).
 - **Meta click IDs cannot be resolved to a campaign**, so they stay in "Ads, campaign not identified".

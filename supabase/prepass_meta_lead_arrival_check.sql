@@ -27,10 +27,11 @@ declare
   v_detail text;
   v_last_found timestamptz;
 begin
-  select count(*), count(*) filter (where found)
+  -- Qualify the column: in PL/pgSQL a bare "found" is the built-in FOUND variable (failed 2026-12-08 10:05 UTC).
+  select count(*), count(*) filter (where m.found)
     into v_forms, v_found
-  from mk.mv_meta_lead_match
-  where lead_created_at >= now() - interval '5 days' and lead_created_at < now() - interval '1 day';
+  from mk.mv_meta_lead_match m
+  where m.lead_created_at >= now() - interval '5 days' and m.lead_created_at < now() - interval '1 day';
 
   -- The connector's own signature in Marketo: lead source Advertisement, UTM source facebook, created by the API.
   select max(created_at) into v_last_found

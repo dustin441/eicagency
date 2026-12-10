@@ -2,7 +2,7 @@
 
 ## PrePass Reporting v2 (read this for any PrePass work)
 
-How v2 is built, how credit works, how to run and QA it, and why decisions were made: [docs/prepass-reporting-v2/README.md](docs/prepass-reporting-v2/README.md). Short brief for any AI model answering questions from the data: [docs/prepass-reporting-v2/agent-brief.md](docs/prepass-reporting-v2/agent-brief.md). Any change to credit order, segment rules, the campaign map rules, schedules or object names must update those docs in the same pull request, then run `docs/prepass-reporting-v2/verify-docs.sql`. These files are plain markdown and are mirrored automatically into the database table `prepass_v2_docs` after each merge to `main`.
+How v2 is built, how credit works, how to run and QA it, and why decisions were made: [docs/prepass-reporting-v2/README.md](docs/prepass-reporting-v2/README.md). Short brief for any AI model answering questions from the data: [docs/prepass-reporting-v2/agent-brief.md](docs/prepass-reporting-v2/agent-brief.md). Any change to credit order, segment rules, the campaign map rules, schedules or object names must update those docs in the same pull request, then run `docs/prepass-reporting-v2/verify-docs.sql`. These files are plain markdown. They are not mirrored into the database (that idea was dropped; `prepass_v2_docs` is empty), so give an AI tool the files themselves, from this repo. Weekly deep dives and QA run in a Claude project set up as described in runbooks.md section 15.
 
 ## Next.js Version Warning
 

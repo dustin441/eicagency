@@ -52,3 +52,7 @@ select to_regprocedure('public.prepass_check_meta_lead_arrival()') is not null a
 
 -- 11. Sales Overview returns the list-import count (docs: data-dictionary.md). Must be true.
 select (public.prepass_sales_overview(current_date - 7, current_date - 1) ? 'imports') as sales_overview_has_imports;
+
+-- 12. Readout context ledger (docs: data-dictionary.md client_reporting_context; decisions-and-lessons 12-08). Both true.
+select exists (select 1 from public.client_reporting_context where client_key = 'prepass' and context_key = '2026-11-meta-lead-form-connector-outage' and status = 'approved') as outage_note_approved,
+       not exists (select 1 from public.client_reporting_context where client_key = 'prepass' and status = 'approved' and context_key like '2026-07-abm-%') as v1_notes_retired;

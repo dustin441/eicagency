@@ -110,14 +110,61 @@ Open `https://app-ab69.marketo.com/leadDatabase/loadLeadDetail?leadId=<id>&acces
 - **Everyone else observes, the owner decides.** Mike, Adolfo, Carolina and any Hermes agent who sees a number that looks wrong or right comments on the open QA task in ClickUp (parent 86bbz5e81, QA task 86bd6waeq) with the date, the view or dashboard tab, and what they saw. They do not change anything.
 - **Monthly QA (owner):** keep the QA task open. Each month: run `verify-docs.sql`, check `prepass_v2_data_status` freshness and the nightly refresh in `mk.refresh_log`, review the comments left that month, tie Overview "All ads" to Hermes totals, spot-check closed won against Marketo, then update the docs for anything that changed and log it in `decisions-and-lessons.md`.
 - **Hermes:** it reads the three views through the existing read-only proxy. It does not read these docs. If a Hermes answer is wrong, add it as a comment on the QA task.
-- **Giving an AI tool the full context:** attach `agent-brief.md` first, then the pages it names. Do not add new secrets, sync jobs or tables for this.
+- **Giving an AI tool the full context:** attach `agent-brief.md` first, then the pages it names, or let the tool read them from the GitHub repo. Do not add new secrets, sync jobs or tables for this. Weekly deep dives and QA: section 15.
 - The table `public.prepass_v2_docs` exists but is empty and unused. Leave it, or drop it when convenient.
 
 ## 14. Meta lead-form leads are not reaching Marketo (`meta_lead_arrival`)
 
 1. Confirm the drop: `select (lead_created_at at time zone 'America/Phoenix')::date d, count(*), count(*) filter (where found) from mk.mv_meta_lead_match where lead_created_at >= now() - interval '14 days' group by 1 order by 1;` Normally about 97% are found.
 2. Find when the connector stopped: `select max(created_at) from mk.person where lead_source = 'Advertisement' and lower(utm_source) = 'facebook' and original_source_type = 'Web service API';`
-3. Check the n8n workflow "Meta Lead Ads → Marketo Attribution Enrichment" executions from that time, then PrePass's Facebook Lead Ads connection in Marketo (Admin) and the CRM access in Meta's Leads Access settings. A disconnected page token is the usual cause.
-4. After it is fixed, have PrePass download the missing leads from Meta (kept 90 days) and import them into Marketo. The missing lead ids: `select lead_id, form_id, campaign_id, lead_created_at from public.prepass_meta_lead_identity i join mk.mv_meta_lead_match m using (lead_id) where not m.found and i.lead_created_at >= '<start>';`
-5. The issue resolves itself the first day at least 80% of recent form leads are found again.
+3. Open Marketo Admin → LaunchPoint → "Facebook Lead Ads". The usual cause (2026-11-27) is an expired Meta authorization: the service page says the credentials have expired while the list still shows it Active. Re-authorize it as an admin of the PrePass Facebook page, keep the PrePass page selected and offline conversions on. Then watch the Results tab of the live campaign "Add Source Facebook Form" (OP-01 Source and List) for the next form lead. If LaunchPoint is fine, check the CRM access in Meta's Leads Access settings and the n8n workflow "Meta Lead Ads → Marketo Attribution Enrichment".
+4. Load the missed leads as on 2026-12-07 (decisions-and-lessons): download each affected form from Meta Business Suite (Instant Forms, filter by Form ID; kept 90 days), keep the latest row per email, create the new people through the Marketo REST API with the connector's fields (the n8n workflows must start with the token-refresh call described there), add everyone to a static backfill list, and request the backfill routing campaign SC4402 with its copied smart list repointed at the new list. Prepare the campaign and smart list first, wait a few minutes, then create and request in one go, within the hour (lesson 15). The missing lead ids: `select lead_id, form_id, campaign_id, lead_created_at from public.prepass_meta_lead_identity i join mk.mv_meta_lead_match m using (lead_id) where not m.found and i.lead_created_at >= '<start>';`
+5. Add an approved row to `client_reporting_context` so the readouts explain the gap, and note the dates in known-gaps.md.
+6. The issue resolves itself the first day at least 80% of recent form leads are found again.
+
+## 15. Weekly deep dive and QA with Claude
+
+Use a Claude project named "PrePass" so every chat starts from the same instructions and can see earlier weekly chats. Start a new chat for each week or each QA; do not keep one long chat (long chats lose their early detail when they are compacted, lesson 6).
+
+Project instructions (paste once):
+
+```
+You are my analyst for PrePass, an EIC Agency client. Chats in this project are weekly performance deep dives or reporting QA.
+
+Start every chat by:
+- Reading docs/prepass-reporting-v2/agent-brief.md in GitHub repo dustin441/eicagency (read only), then known-gaps.md.
+- Running select * from public.prepass_v2_data_status; in Supabase project hdaftbqteexugqakgdbx. If the last Marketo load is over a day old or open_integrity_issues > 0, tell me before analyzing.
+
+Data rules:
+- Use the v2 views: prepass_v2_segment_daily (by day) and prepass_v2_campaign_monthly (by campaign). Never use master_marketing_performance (v1).
+- Marketo is the source of truth for people and stage dates. Spend comes from meta_campaigns and google_campaigns, assigned to segments by prepass_campaign_map.
+- Segments are SMB, ABM and FD360, each person counted once. ADS_UNIDENTIFIED counts in all-ads totals only. Judge FD360 on leads, MQLs and cost per MQL (its sales close in HubSpot). 100+ fleets are reported separately.
+- Read the approved notes in public.client_reporting_context (client_key 'prepass', status 'approved') and apply them, for example the Nov 27 to Dec 7 Meta connector outage.
+- Read only. Never change Marketo, Meta, Google, the campaign map or the database without asking me.
+
+ClickUp:
+- Weekly review: "Review Overall Performance To Guide Ad Manager" (86b0xftjb)
+- Reporting QA: "v2 Reporting Update" (86bbz5e81) and "PrePass Reporting V2: QA pass" (86bd6waeq)
+- The n8n workflow "PrePass Weekly Performance Report" (kI8sFph45D0TKOm3) writes public.prepass_weekly_readout every Monday 9:30 AM Arizona; read the newest row.
+
+How to report:
+- Lead with the 3 to 5 things that matter, compared with last week and the 4-week average.
+- Write recommendations for Adolfo (ad manager) as concrete actions: campaign, change, why, expected effect.
+- Plain language, Arizona time. Only post to ClickUp when I say so.
+```
+
+Weekly kickoff (change the dates):
+
+```
+Weekly deep dive, week of <Mon> to <Sun>.
+1. Freshness and last night's integrity checks.
+2. Read this week's row in prepass_weekly_readout and new comments on the ClickUp tasks.
+3. By segment and all ads: spend, leads, MQLs, SQLs, closed won, cost per MQL, cost per closed won, against last week and the 4-week average.
+4. Campaigns: top 3 and bottom 3 by cost per MQL with enough volume, and anything with spend and no leads.
+5. Month-to-date pacing.
+6. Anything that looks like a data problem rather than performance.
+Then draft the ClickUp update for Adolfo (what happened, 3 to 5 actions, what to watch) and show me before posting.
+```
+
+For a QA chat, start with "Reporting QA: <what changed>" and follow the monthly routine in section 13.
 

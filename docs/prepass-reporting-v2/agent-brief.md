@@ -45,7 +45,7 @@ State the window, the data-through date from `prepass_v2_data_status`, and wheth
 - Do not say sales rep calls or emails are tracked. They are not in Marketo.
 - FD360 includes the Compliance campaigns. FD360 + Compliance sales close in HubSpot, so do not report cost per closed won for FD360; use leads, MQLs and cost per MQL. Percentages on FD360 swing because the numbers are small.
 - Do not treat the newest 1 to 2 days as final; Marketo records arrive late.
-- Meta lead-form leads stopped reaching Marketo on 2026-11-27 (open as of 2026-12-07). Meta leads, MQLs and wins from Nov 28 read low and Meta cost per MQL reads high until they are imported; say so whenever you report Meta or SMB results for those dates.
+- Meta lead-form leads did not reach Marketo from 2026-11-27 to 2026-12-07 (the Meta authorization on PrePass's Marketo connection expired). It was restored on Dec 7 and the missed form fills were loaded the same day: 244 new people count as leads on **Dec 7** (their Marketo created date), not on the day they filled the form. So Meta and SMB leads read low for Nov 27 to Dec 6 and high on Dec 7, and their later stages start from Dec 7. Say so whenever you report Meta or SMB results that touch those dates, and prefer periods that contain the whole window over single days or weeks inside it.
 - Do not give campaign-level credit for ADS_UNIDENTIFIED. Meta click IDs cannot be tied to a campaign; Google click IDs older than 90 days cannot either.
 - Partner campaigns are intentionally unassigned and are not in SMB, ABM or FD360.
 - Never present a click ID, email or person id in a customer-facing summary.
@@ -53,6 +53,8 @@ State the window, the data-through date from `prepass_v2_data_status`, and wheth
 ## Where to read more (in this folder)
 
 README.md (start), attribution-logic.md (exact credit rules), enrollment-capture.md, data-dictionary.md, runbooks.md, qa-and-health.md, decisions-and-lessons.md, known-gaps.md. If a document and the database disagree, the database wins; tell Dustin so the document gets fixed.
+
+For a weekly performance deep dive or a reporting QA, follow runbooks.md section 15.
 
 ## If you are asked to change something
 

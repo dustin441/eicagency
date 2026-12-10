@@ -43,7 +43,7 @@ select count(*) > 0 as hermes_view_has_unidentified from public.prepass_v2_segme
 -- 8. Placeholder trigger on the capture queue is in place
 select count(*) = 1 as trigger_present from pg_trigger where tgname = 'prepass_clean_attribution_before' and not tgisinternal;
 
--- 9. Scheduled jobs inside Supabase (docs list three pg_cron jobs, including prepass-meta-lead-arrival-check at 5 10 * * *; the Marketo load and refresh are on the VPS)
+-- 9. Scheduled jobs inside Supabase (docs list four pg_cron jobs, including prepass-meta-lead-arrival-check at 5 10 * * * and prepass-marketo-removals-check at 10 10 * * *; the Marketo load and refresh are on the VPS)
 select jobname, schedule, active from cron.job order by 1;
 
 -- 10. Meta lead-form arrival check exists and is scheduled (docs: qa-and-health.md, meta_lead_arrival). Both true.
@@ -56,3 +56,10 @@ select (public.prepass_sales_overview(current_date - 7, current_date - 1) ? 'imp
 -- 12. Readout context ledger (docs: data-dictionary.md client_reporting_context; decisions-and-lessons 12-08). Both true.
 select exists (select 1 from public.client_reporting_context where client_key = 'prepass' and context_key = '2026-11-meta-lead-form-connector-outage' and status = 'approved') as outage_note_approved,
        not exists (select 1 from public.client_reporting_context where client_key = 'prepass' and status = 'approved' and context_key like '2026-07-abm-%') as v1_notes_retired;
+
+-- 13. Merged and deleted people are removed (docs: runbooks.md 16, data-dictionary.md mk.person_removed). All true.
+select to_regclass('mk.person_removed') is not null as removed_table_exists,
+       to_regprocedure('mk.record_person_removals(jsonb,boolean,integer)') is not null as removal_function_exists,
+       exists (select 1 from cron.job where jobname = 'prepass-marketo-removals-check' and active) as ran_check_scheduled,
+       not exists (select 1 from mk.person p join mk.person_removed r on r.id = p.id) as none_left_in_mirror,
+       exists (select 1 from public.prepass_integrity_log where check_name = 'marketo_removals' and status = 'ok' and run_at > now() - interval '26 hours') as ran_recently;

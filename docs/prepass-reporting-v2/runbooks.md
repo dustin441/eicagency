@@ -168,3 +168,32 @@ Then draft the ClickUp update for Adolfo (what happened, 3 to 5 actions, what to
 
 For a QA chat, start with "Reporting QA: <what changed>" and follow the monthly routine in section 13.
 
+
+## 16. People Marketo merged or deleted (`marketo_removals`)
+
+The nightly Marketo load only adds and updates people. When PrePass merges two Marketo records, the losing record disappears from Marketo; before 2026-12-10 it stayed in `mk.person` and both records counted as leads. The n8n workflow "PrePass Marketo removed people (nightly)" (`FFYCkXyGwMTA4odV`, 05:40 UTC) now removes them before the 06:30 load and refresh.
+
+How it works:
+- It reads Marketo's Merge Leads activities (type 32, attribute "Merge IDs" lists the losing ids) and the deleted-leads feed for the last 3 days, and looks up every ad-credited person created in the last 60 days by id (catches the few that leave Marketo some other way).
+- `mk.record_person_removals(rows, apply, max_delete)` records each id in `mk.person_removed`, copies the `mk.person` row into `person_row`, and deletes it from `mk.person`. Over 1,000 waiting it removes nothing, logs `issue` and opens an issue.
+- A manual run of the workflow is a dry run (from 2026-10-01, id check of every ad-credited person since 2025-01-01): it records ids and removes nothing.
+
+Check the last runs:
+
+```sql
+select run_at, status, detail from prepass_integrity_log where check_name = 'marketo_removals' order by run_at desc limit 5;
+select reason, source, count(*), count(*) filter (where person_row is not null) removed_from_mirror from mk.person_removed group by 1,2;
+```
+
+Over the limit: look at what is waiting (`select reason, source, count(*) from mk.person_removed r join mk.person p using (id) group by 1,2;`). If it is a real merge clean-up by PrePass ops, apply with a higher limit: `select mk.record_person_removals('[]'::jsonb, true, <limit>);`, then refresh as in section 5 (or wait for the 06:30 refresh).
+
+Restore one person (for example a wrong `not_found`):
+
+```sql
+insert into mk.person select * from jsonb_populate_record(null::mk.person, (select person_row from mk.person_removed where id = <id>));
+delete from mk.person_removed where id = <id>;
+```
+
+The next nightly id check would remove a person again if Marketo still does not return them, so confirm in Marketo first.
+
+Not handled: credit that sits in a side table under the losing id (an enrollment capture or a Meta lead identity matched to that id) does not move to the surviving record. On 2026-12-10 that was 11 of 680 removed records; the surviving person then counts with no ad credit.

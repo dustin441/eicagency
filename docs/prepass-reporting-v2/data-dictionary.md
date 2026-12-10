@@ -6,12 +6,13 @@ Project: Supabase "PrePass Ad Assistant" (`hdaftbqteexugqakgdbx`). Everything be
 
 | Object | Kind | What it is |
 |---|---|---|
-| `mk.person` | table | One row per Marketo person. Key columns: `id`, `email`, `created_at`, `lead_source`, `utm_source`, `utm_medium`, `utm_campaign`, `date_mql`, `date_sql`, `date_closed_won`, `lifecycle_stage`, `synced_at`, and `raw` (jsonb of every non-empty field). Holds people created from 2024 on (about 305,000). Updated by the daily incremental load; a person's `synced_at` is the last time they changed |
+| `mk.person` | table | One row per Marketo person. Key columns: `id`, `email`, `created_at`, `lead_source`, `utm_source`, `utm_medium`, `utm_campaign`, `date_mql`, `date_sql`, `date_closed_won`, `lifecycle_stage`, `synced_at`, and `raw` (jsonb of every non-empty field). Holds people created from 2024 on (about 305,000). Updated by the daily incremental load; a person's `synced_at` is the last time they changed. The load never removes anyone: people Marketo merges away or deletes are removed nightly at 05:40 UTC (`mk.person_removed`) |
 | `mk.person_clickid` | table | One row per person with a Google or Meta click ID: `g`, `f` flags (valid IDs only) and `gclid` (the Google value). Kept current by `mk.refresh_person_clickid()` (people synced in the last 3 days) |
 | `mk.activity`, `mk.activity_default`, `mk.activity_type` | tables | Marketo activities (opportunity add/update custom activities, from 2025-05). `activity_type` is empty |
 | `mk.email_touch` | table | Email sends, bounces, unsubscribes, opens, clicks (history is still back-filling) |
 | `mk.opportunity`, `mk.opportunity_role`, `mk.company`, `mk.program`, `mk.program_member` | tables | Opportunities and companies mirrored from Marketo; programs are largely empty |
 | `mk.funnel_daily`, `mk.email_performance_daily` | tables | Daily rollups |
+| `mk.person_removed` | table | People Marketo merged away (`reason` merged, with `merged_into`), deleted, or no longer returns by id (`not_found`). `person_row` keeps a copy of the removed `mk.person` row and `applied_at` says when it was removed. Filled nightly by n8n "PrePass Marketo removed people (nightly)" through `mk.record_person_removals(rows jsonb, apply boolean, max_delete int)`; restore with runbooks.md section 16. Since 2026-12-10 |
 | `mk.sync_run`, `mk.checkpoint`, `mk.refresh_log` | tables | Load receipts, how far each object is covered, and the history of `refresh_summaries()` runs (look here to confirm the nightly refresh was "ok") |
 | `mk.v_person_funnel` | view | Slow live funnel view. Use the materialized versions instead |
 | `mk.mv_person_funnel` | mat. view | One row per person with channel and stage dates; `channel` comes from `mk.channel(lead_source, medium, source)` |

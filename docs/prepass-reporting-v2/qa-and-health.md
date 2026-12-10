@@ -15,6 +15,7 @@
 | `marketo_sample` | About 200 random people match Marketo on MQL, SQL and closed won dates |
 | `meta_lead_arrival` | At least 80% of Meta lead-form leads 1 to 5 days old are found in Marketo (normally about 97%). Runs from Supabase pg_cron at 10:05 UTC, not the VPS job. Added 2026-12-07 after the connector stopped on 2026-11-27 |
 | `enrollment_capture_queue` | Share of captures 3 to 14 days old that reached a Marketo person (a warning, not a failure; about 66% on 2026-12-02) |
+| `marketo_removals` | Logged by n8n "PrePass Marketo removed people (nightly)" at 05:40 UTC: how many people Marketo merged away or deleted were removed from the mirror. Status `issue` (and an open issue) when more are waiting than the safety limit of 1,000; nothing is removed then. A pg_cron check at 10:10 UTC (`prepass_check_marketo_removals_ran()`) opens an issue if no `ok` run was logged in 26 hours. Added 2026-12-10 |
 
 Open issues become ClickUp tasks (list "N8N Errors"). Anything merely stale or stuck is fixed silently; anything that would change data or schema needs a decision.
 

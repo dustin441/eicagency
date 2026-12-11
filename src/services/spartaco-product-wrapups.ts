@@ -2602,6 +2602,37 @@ function withEmailDetails(summary: ProductPerformanceRow, emailDetails: Spartaco
   };
 }
 
+function withExactEmailTimeSeries(
+  points: ProductTimeSeriesPoint[],
+  emailDetails: SpartacoProductWrapup['emailDetails'],
+  config: SpartacoWrapupConfig,
+  grain: TimeSeriesGrain,
+): ProductTimeSeriesPoint[] {
+  // Legacy reports retain their product-level timeline. Explicit campaign scopes
+  // must use the same complete send inventory as the campaign email scorecard.
+  if (!config.emailSearchTerms?.length) return points;
+  const emailsByBucket = new Map<string, { sent: number; opens: number; clicks: number }>();
+  for (const email of emailDetails) {
+    const bucket = bucketFor(email.date, grain);
+    const totals = emailsByBucket.get(bucket) ?? { sent: 0, opens: 0, clicks: 0 };
+    totals.sent += email.totalSent;
+    totals.opens += email.opens;
+    totals.clicks += email.clicks;
+    emailsByBucket.set(bucket, totals);
+  }
+  return points.map((point) => {
+    const totals = emailsByBucket.get(point.bucket) ?? { sent: 0, opens: 0, clicks: 0 };
+    return {
+      ...point,
+      email_total_sent: totals.sent,
+      email_opens: totals.opens,
+      email_clicks: totals.clicks,
+      email_open_rate: totals.sent > 0 ? totals.opens / totals.sent : 0,
+      email_click_rate: totals.sent > 0 ? totals.clicks / totals.sent : 0,
+    };
+  });
+}
+
 function zeroPaidMetrics(summary: ProductPerformanceRow): ProductPerformanceRow {
   return {
     ...summary,
@@ -3398,12 +3429,12 @@ export async function loadSpartacoProductWrapup(slug: string): Promise<SpartacoP
   const campaignPaidTrafficRows = buildCampaignPaidTrafficRows(duringCampaignAdRows, config.includeSalesCampaignLeads);
   const sourceMediumRows = buildComprehensiveSourceMediumRows(duringLandingGa4, campaignPaidTrafficRows);
   const paidOverview = await buildPaidOverview(config, during, duringCampaignAdRows);
-  const fullWindowTimeSeries = zeroPaidMetricsOutsideCampaign(fillTimeSeriesWindow(
+  const fullWindowTimeSeries = withExactEmailTimeSeries(zeroPaidMetricsOutsideCampaign(fillTimeSeriesWindow(
     fullWindowData.timeSeries,
     fullWindowData.timeSeriesGrain,
     config.beforeStart,
     config.afterEnd
-  ), config, fullWindowData.timeSeriesGrain);
+  ), config, fullWindowData.timeSeriesGrain), emailDetails, config, fullWindowData.timeSeriesGrain);
   const landingPageGa4TimeSeries = buildLandingPageGa4TimeSeries(fullWindowLandingGa4, fullWindowData.timeSeriesGrain);
   const metaAds = config.paidMetricsSource === 'meta_ad_filter'
     ? (metaAdsByBrand[config.brand] ?? []).filter((ad) => (

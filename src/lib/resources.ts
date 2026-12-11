@@ -1,4 +1,5 @@
 import resources from '@/content/resources.json';
+import { whiteLabelPaidMediaWhereToStartResource } from '@/content/white-label-paid-media-where-to-start';
 import { clientsWhiteLabelAdsReadyResource } from '@/content/clients-white-label-ads-ready';
 import { hiringVsWhiteLabelResource } from '@/content/hiring-vs-white-label-paid-media';
 import { whiteLabelConsiderationsResource } from '@/content/white-label-considerations';
@@ -455,6 +456,7 @@ const aiVsHumansPaidAdsResource: ResourcePost = {
 };
 
 export const resourcePosts: ResourcePost[] = [
+  whiteLabelPaidMediaWhereToStartResource,
   aiVsHumansPaidAdsResource,
   { ...clientsWhiteLabelAdsReadyResource, categories: [...clientsWhiteLabelAdsReadyResource.categories], relatedSlugs: [...clientsWhiteLabelAdsReadyResource.relatedSlugs] },
   googleAdsWhiteLabelResourcePost,

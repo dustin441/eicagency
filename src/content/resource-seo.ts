@@ -17,6 +17,7 @@ export type ResourceCluster = keyof typeof resourceClusters;
 
 export const resourceClusters = {
   'agency-growth-and-fulfillment': [
+    'white-label-paid-media-where-to-start',
     'clients-white-label-ads-ready',
     'referral-vs-white-label-paid-media',
     'pricing-white-label-paid-media',

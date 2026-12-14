@@ -79,7 +79,7 @@ function PeriodCard({ period }: { period: WrapupPeriod }) {
     ['GSC impressions', fmtCompact(summary.gsc_impressions)],
     ['GSC clicks', fmtNumber(summary.gsc_clicks)],
     ['GSC CTR', summary.gsc_impressions > 0 ? fmtPercent(gscCtr) : '—'],
-    ['Keywords ranked', fmtNumber(summary.gsc_keywords_ranked)],
+    ['Query-visible keywords', fmtNumber(summary.gsc_keywords_ranked)],
     ['Social posts', fmtNumber(summary.social_post_count)],
     ['Social impressions', fmtCompact(summary.social_impressions)],
     ['Social interactions', fmtNumber(summary.social_interactions)],
@@ -650,6 +650,11 @@ function ExecutiveSummarySection({
       </div>
 
       <p className="text-base leading-relaxed text-gray-700">{data.config.executiveSummary}</p>
+      {data.config.gscPageMetricsSnapshot && (
+        <p className="mt-3 text-sm leading-relaxed text-gray-600">
+          GSC clicks, impressions, CTR and impression-weighted position use finalized native page/day observations for the exact saved URLs and report windows, fetched {formatDate(data.config.gscPageMetricsSnapshot.fetchedAt.slice(0, 10))}. Keyword counts remain query-visible only; anonymized queries are not recoverable and query observations are never added to page totals. Missing page/day rows mean no observations returned by GSC, subject to its reporting limits, not proof of no search demand.
+        </p>
+      )}
 
       <div className="mt-5 grid gap-3 md:grid-cols-4">
         <div className="rounded-2xl bg-indigo-50 p-4 ring-1 ring-indigo-100">

@@ -1,3 +1,4 @@
+import { pageMetrics, validateGscPageSnapshot, type GscPageMetricsSnapshot } from '@/lib/spartaco-gsc-page-snapshot';
 import { filterGa4ExcludedRows, validateGa4ExcludedRows, type Ga4ExcludedRow } from '@/lib/spartaco-ga4-row-exclusions';
 import { collectSpartacoRows } from '@/lib/spartaco-paged-rows';
 import { getPrivateSpartacoWrapups } from './spartaco-private-wrapups';
@@ -51,6 +52,8 @@ export type SpartacoWrapupConfig = {
   socialProductNames?: string[];
   /** Exact canonical URLs used to keep campaign GSC metrics from inheriting a broad parent-product bucket. */
   gscPageUrls?: string[];
+  /** Final native page/day observations, separate from query-visible keyword counts. */
+  gscPageMetricsSnapshot?: GscPageMetricsSnapshot;
   /**
    * Optional ad-level filters for split reports where the warehouse campaign row
    * contains multiple creative/audience variants under the same campaign name.
@@ -2973,6 +2976,14 @@ function mergeExactSocialTimeSeries(
   });
 }
 
+function withNativePageGscTimeSeries(config: SpartacoWrapupConfig, points: ProductTimeSeriesPoint[], grain: TimeSeriesGrain): ProductTimeSeriesPoint[] {
+  if (!config.gscPageMetricsSnapshot) return points;
+  return points.map(point => {
+    const rows = config.gscPageMetricsSnapshot!.rows.filter(row => bucketFor(row.date, grain) === point.bucket);
+    return { ...point, ...pageMetrics({ ...config, gscPageMetricsSnapshot: { ...config.gscPageMetricsSnapshot!, rows } }, config.beforeStart, config.afterEnd) };
+  });
+}
+
 function mergeExactGscTimeSeries(
   points: ProductTimeSeriesPoint[],
   rows: WrapupGscRow[] | null,
@@ -3372,6 +3383,7 @@ export async function fetchSpartacoProductWrapup(slug: string): Promise<Spartaco
 export async function loadSpartacoProductWrapup(slug: string): Promise<SpartacoProductWrapup | null> {
   const config = getSpartacoWrapup(slug);
   if (!config) return null;
+  validateGscPageSnapshot(config);
 
 
   const fullWindowParams = paramsFor(config, config.beforeStart, config.afterEnd);
@@ -3425,9 +3437,9 @@ export async function loadSpartacoProductWrapup(slug: string): Promise<SpartacoP
     config.includeLeadCampaignPurchases,
     config.includeSalesCampaignLeads,
   );
-  const before = zeroPaidMetrics(withExactGsc(withExactSocial(withLandingPageGa4(beforeData.summary, beforeLandingGa4), beforeSocial), beforeGsc));
-  const during = withEmailDetails(withCampaignAdSummary(withExactGsc(withExactSocial(withLandingPageGa4(duringData.summary, duringLandingGa4), duringSocial), duringGsc), duringCampaignAdSummary), emailDetails);
-  const after = zeroPaidMetrics(withExactGsc(withExactSocial(withLandingPageGa4(afterData.summary, afterLandingGa4), afterSocial), afterGsc));
+  const before = { ...zeroPaidMetrics(withExactGsc(withExactSocial(withLandingPageGa4(beforeData.summary, beforeLandingGa4), beforeSocial), beforeGsc)), ...pageMetrics(config, config.beforeStart, config.beforeEnd) };
+  const during = { ...withEmailDetails(withCampaignAdSummary(withExactGsc(withExactSocial(withLandingPageGa4(duringData.summary, duringLandingGa4), duringSocial), duringGsc), duringCampaignAdSummary), emailDetails), ...pageMetrics(config, config.campaignStart, config.campaignEnd) };
+  const after = { ...zeroPaidMetrics(withExactGsc(withExactSocial(withLandingPageGa4(afterData.summary, afterLandingGa4), afterSocial), afterGsc)), ...pageMetrics(config, config.afterStart, config.afterEnd) };
   const campaignPaidTrafficRows = buildCampaignPaidTrafficRows(duringCampaignAdRows, config.includeSalesCampaignLeads);
   const sourceMediumRows = buildComprehensiveSourceMediumRows(duringLandingGa4, campaignPaidTrafficRows);
   const paidOverview = await buildPaidOverview(config, during, duringCampaignAdRows);
@@ -3472,7 +3484,7 @@ export async function loadSpartacoProductWrapup(slug: string): Promise<SpartacoP
       { key: 'during', label: 'Campaign Period', start: config.campaignStart, end: config.campaignEnd, summary: during, salesSpend: config.paidRevenueSpendScope === 'all_paid' ? during.ad_cost : sumCostByType(duringCampaignAdRows, 'SALES'), sourceAvailability: duringSourceAvailability },
       { key: 'after', label: '4w After', start: config.afterStart, end: config.afterEnd, summary: after, salesSpend: 0, sourceAvailability: afterSourceAvailability },
     ],
-    fullWindowTimeSeries: mergeExactGscTimeSeries(
+    fullWindowTimeSeries: withNativePageGscTimeSeries(config, mergeExactGscTimeSeries(
       mergeExactSocialTimeSeries(
         mergeLandingPageGa4TimeSeries(withExactCampaignPaidTimeSeries(fullWindowTimeSeries, duringCampaignAdRows, config, fullWindowData.timeSeriesGrain), landingPageGa4TimeSeries),
         fullWindowSocial,
@@ -3480,7 +3492,7 @@ export async function loadSpartacoProductWrapup(slug: string): Promise<SpartacoP
       ),
       fullWindowGsc,
       fullWindowData.timeSeriesGrain,
-    ),
+    ), fullWindowData.timeSeriesGrain),
     fullWindowTimeSeriesGrain: fullWindowData.timeSeriesGrain,
     sourceMediumRows,
     emailDetails: emailDetails.slice(0, 6),

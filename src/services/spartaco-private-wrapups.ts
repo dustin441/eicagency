@@ -1,5 +1,6 @@
 import 'server-only';
 import { z } from 'zod';
+import { gscPageSnapshotSchema, validateGscPageSnapshot } from '@/lib/spartaco-gsc-page-snapshot';
 import { ga4ExcludedRowSchema, validateGa4ExcludedRows } from '@/lib/spartaco-ga4-row-exclusions';
 import type { SpartacoWrapupConfig } from './spartaco-product-wrapups';
 
@@ -18,6 +19,7 @@ const schema = z.array(z.object({
   sourceMediumPagePaths: z.array(z.string().startsWith('/')).min(1),
   ga4ExcludedRows: z.array(ga4ExcludedRowSchema).optional(),
   gscPageUrls: z.array(z.string().url()).optional(),
+  gscPageMetricsSnapshot: gscPageSnapshotSchema.optional(),
   campaignStart: date, campaignEnd: date,
   beforeStart: date, beforeEnd: date,
   afterStart: date, afterEnd: date,
@@ -38,6 +40,9 @@ const schema = z.array(z.object({
 ).superRefine((report, ctx) => {
   try { validateGa4ExcludedRows(report); } catch {
     ctx.addIssue({ code: 'custom', message: 'Invalid private GA4 row exclusions' });
+  }
+  try { validateGscPageSnapshot(report); } catch {
+    ctx.addIssue({ code: 'custom', message: 'Invalid private GSC page snapshot' });
   }
 })).max(100);
 

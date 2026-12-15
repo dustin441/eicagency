@@ -35,7 +35,7 @@ Segments: `SMB`, `ABM`, `FD360`, and `ADS_UNIDENTIFIED`.
 | Cost per closed won, all ads | Sum `spend` over SMB, ABM, FD360 and divide by the sum of `closed_won` over all four segment values |
 | Cost per closed won for SMB | SMB `spend` / SMB `closed_won` only |
 | Which campaigns are best | Use `prepass_v2_campaign_monthly`, ignore rows whose segment is `ADS_UNIDENTIFIED` for per-campaign ranking, and say how many wins were unidentified |
-| Is this month ahead of last year | Compare the same dates a year apart; say that 2025 is less complete because credit and tracking improved during 2026 |
+| Is this month ahead of last year | Compare the same dates a year apart. Ad credit is not like for like: calls, enrollment capture, the Meta form match and Google click-ID lookups have no 2025 equivalent (294 of 744 segment wins in the 60 days to 2026-12-14). Compare total Marketo wins or ad credit by campaign tag only, and say which |
 | Why is a number different from Marketo or HubSpot | Marketo counts everyone; v2 counts only people credited to ads. About 85% of closed won is not credited to ads (partners, organic, enrollments with no captured ad path) |
 
 State the window, the data-through date from `prepass_v2_data_status`, and whether unidentified wins are included.

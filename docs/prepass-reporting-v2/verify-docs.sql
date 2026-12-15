@@ -63,3 +63,11 @@ select to_regclass('mk.person_removed') is not null as removed_table_exists,
        exists (select 1 from cron.job where jobname = 'prepass-marketo-removals-check' and active) as ran_check_scheduled,
        not exists (select 1 from mk.person p join mk.person_removed r on r.id = p.id) as none_left_in_mirror,
        exists (select 1 from public.prepass_integrity_log where check_name = 'marketo_removals' and status = 'ok' and run_at > now() - interval '26 hours') as ran_recently;
+
+-- 14. Google Display, YouTube and Demand Gen are paid; Meta placements stay paid; plain google stays organic (docs: attribution-logic.md, Channel and Unidentified ads). All true.
+select mk.channel('Website', 'display', 'google') = 'paid_other' as google_display_paid,
+       mk.channel('Website', 'paid', 'youtube') = 'paid_other' as youtube_paid,
+       mk.channel(null, 'cpc', 'google,google') = 'paid_search' as joined_values_read,
+       mk.channel('Website', null, 'google') = 'organic_inbound' as plain_google_organic,
+       mk.channel('Website', null, 'Instagram_Feed') = 'paid_social' as meta_placement_paid,
+       not exists (select 1 from pg_depend d join pg_rewrite r on r.oid = d.objid where to_regclass('mk.mv_ad_unidentified_prev') is not null and d.refobjid = to_regclass('mk.mv_ad_unidentified_prev') and r.ev_class <> d.refobjid) as nothing_reads_prev;

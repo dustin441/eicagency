@@ -63,7 +63,7 @@ People with no segment but with ad evidence. They are counted in the ad total an
 | Confidence | Evidence | Counted as ads? |
 |---|---|---|
 | high | A valid Google or Meta click ID | Yes |
-| medium | UTM source Google or Bing with a paid medium, UTM source Facebook, Instagram, Meta or LinkedIn (including Meta placement values such as `Facebook_Mobile_Feed`, `Facebook_Stories`, `Instagram_Stories`, `ig`, `messenger`, `audience_network`), or lead source Facebook Lead Ads | Yes |
+| medium | UTM source Google or Bing with a paid medium, UTM source Facebook, Instagram, Meta or LinkedIn (including Meta placement values such as `Facebook_Mobile_Feed`, `Facebook_Stories`, `Instagram_Stories`, `ig`, `messenger`, `audience_network`), or lead source Facebook Lead Ads. Google paid mediums include search (`cpc`, `pmax`, `performancemax`, `search`, `paid`, `ppc`) and, since 2026-12-15, Display, YouTube and Demand Gen (`display`, `demandgen`, `demangen`, `youtube`, `video`, `paid_video`, `banner`, `discovery`; source `youtube` or `google-ads...` too). Both the current and the original UTM source count, and only the first value is read when Marketo joined two (`google,google`) | Yes |
 | low | Lead source "Advertisement" and nothing else | No. Shown as a separate note ("possible") because it is a default label |
 
 Platform is Google, Meta, Bing, LinkedIn, Mixed (both Google and Meta evidence, counted in the total only) or Unknown.
@@ -80,6 +80,8 @@ Cost per closed won exists in two forms: per segment (segment spend / segment wi
 ## Channel (`mk.channel`)
 
 `paid_social` when the UTM source is Facebook, Instagram, Meta, LinkedIn or a Meta placement value (`Facebook_Mobile_Feed`, `Instagram_Stories`, `ig`, ...), or the lead source is Facebook Lead Ads. Placement values were read as organic until 2026-12-04 (69 people at the time, including the Intelligence LP and Compliance campaigns).
+
+`paid_search` for Google or Bing with a search medium. `paid_other` for Google or YouTube with a Display, YouTube or Demand Gen medium (since 2026-12-15; before that these read as organic) or lead source Advertisement. When Marketo joined two UTM values into one (`google,google`, `display,cpc`), only the first is read. The channel is a label for the channel tables; segment and campaign credit do not use it.
 
 ## What is deliberately not in v2
 

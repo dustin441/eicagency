@@ -21,7 +21,7 @@ Project: Supabase "PrePass Ad Assistant" (`hdaftbqteexugqakgdbx`). Everything be
 | `mk.mv_person_opp`, `mk.mv_person_pipeline`, `mk.mv_cohort`, `mk.mv_stage_events`, `mk.mv_stage_nurture` | mat. views | Opportunity paths, pipeline, cohorts, stage events, nurture exposure (Sales Overview) |
 | `mk.mv_meta_lead_match` | mat. view | Each Meta lead matched to a Marketo person (exact id, else email hash) |
 | **`mk.mv_person_assign`** | mat. view | **The credit logic.** One row per person: `segment` (always the credited campaign's segment, equal to `cs` when reported), `label` (campaign), `cs`, flags `via_meta`, `via_enroll`, `via_call`, `via_gclid`, `fleet100` (100+ vehicles; reporting only, does not set the segment), stage dates |
-| **`mk.mv_ad_unidentified`** | mat. view | People with no segment and an ad signal: `platform`, `signal`, `confidence` |
+| **`mk.mv_ad_unidentified`** | mat. view | People with no segment and an ad signal: `platform`, `signal`, `confidence`. Rules in attribution-logic.md. Rebuilt 2026-12-15 (Google Display, YouTube, Demand Gen; original UTM source). The previous version is kept as `mk.mv_ad_unidentified_prev` until dropped by hand |
 | Functions | | `mk.refresh_summaries()`, `mk.refresh_person_clickid()`, `mk.valid_clickid(text)`, `mk.channel(...)`, `mk.refresh_funnel()` |
 
 ## Reporting layer (schema `public`)

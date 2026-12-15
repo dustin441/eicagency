@@ -21,6 +21,7 @@ Marketo is the source of truth for people and their lifecycle dates (lead, MQL, 
 | [qa-and-health.md](qa-and-health.md) | Nightly checks, what the numbers should satisfy, and how to spot-check against Marketo |
 | [decisions-and-lessons.md](decisions-and-lessons.md) | Why things are the way they are, with dates, and mistakes not to repeat |
 | [known-gaps.md](known-gaps.md) | What is not tracked or not yet fixed |
+| [weekly-deep-dive.md](weekly-deep-dive.md) | How the weekly performance deep dive is run: North Star per business line, data sources, the Meta and Google checklist, how to find and size opportunities for the ad manager |
 | [verify-docs.sql](verify-docs.sql) | Queries that check these docs still match the live database |
 
 ## Ten rules that prevent most mistakes

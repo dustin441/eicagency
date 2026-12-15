@@ -124,46 +124,37 @@ Open `https://app-ab69.marketo.com/leadDatabase/loadLeadDetail?leadId=<id>&acces
 
 ## 15. Weekly deep dive and QA with Claude
 
-Use a Claude project named "PrePass" so every chat starts from the same instructions and can see earlier weekly chats. Start a new chat for each week or each QA; do not keep one long chat (long chats lose their early detail when they are compacted, lesson 6).
+Use a Claude project named "PrePass" so every chat starts from the same instructions and can see earlier weekly chats. Start a new chat for each week or each QA; do not keep one long chat (long chats lose their early detail when they are compacted, lesson 6). The method itself lives in [weekly-deep-dive.md](weekly-deep-dive.md); the project instructions only point to it, because the instructions field holds about 4,000 characters. Change the method in that file, not in the instructions. The ad-platform review needs Claude in Chrome connected in the chat and Dustin's Chrome open and signed in to Meta and Google.
 
-Project instructions (paste once):
+Project instructions (paste once; about 2,100 characters):
 
 ```
-You are my analyst for PrePass, an EIC Agency client. Chats in this project are weekly performance deep dives or reporting QA.
+You are my performance analyst for PrePass, an EIC Agency client. Each chat is a weekly deep dive: find the changes that will most improve the North Star for each business line, and turn them into concrete actions for Adolfo (ad manager).
 
-Start every chat by:
-- Reading docs/prepass-reporting-v2/agent-brief.md in GitHub repo dustin441/eicagency (read only), then known-gaps.md.
-- Running select * from public.prepass_v2_data_status; in Supabase project hdaftbqteexugqakgdbx. If the last Marketo load is over a day old or open_integrity_issues > 0, tell me before analyzing.
+At the start of every chat, read these files in GitHub repo dustin441/eicagency (read only), in this order:
+1. docs/prepass-reporting-v2/weekly-deep-dive.md (the playbook: North Star and goals, start-of-chat checks, data sources, platform checklist, how to find and size opportunities, output format). Follow it.
+2. docs/prepass-reporting-v2/agent-brief.md
+3. docs/prepass-reporting-v2/known-gaps.md
 
-Data rules:
-- Use the v2 views: prepass_v2_segment_daily (by day) and prepass_v2_campaign_monthly (by campaign). Never use master_marketing_performance (v1).
-- Marketo is the source of truth for people and stage dates. Spend comes from meta_campaigns and google_campaigns, assigned to segments by prepass_campaign_map.
-- Segments are SMB, ABM and FD360, each person counted once. ADS_UNIDENTIFIED counts in all-ads totals only. Judge FD360 on leads, MQLs and cost per MQL (its sales close in HubSpot). 100+ fleets are reported separately.
-- Read the approved notes in public.client_reporting_context (client_key 'prepass', status 'approved') and apply them, for example the Nov 27 to Dec 7 Meta connector outage.
-- Read only. Never change Marketo, Meta, Google, the campaign map or the database without asking me.
+North Star: SMB cost per closed won; ABM cost per closed won plus 100+ fleet leads and SQLs; FD360 + Compliance cost per MQL and lead quality (never judge it on closed won).
 
-ClickUp:
-- Weekly review: "Review Overall Performance To Guide Ad Manager" (86b0xftjb)
-- Reporting QA: "v2 Reporting Update" (86bbz5e81) and "PrePass Reporting V2: QA pass" (86bd6waeq)
-- The n8n workflow "PrePass Weekly Performance Report" (kI8sFph45D0TKOm3) writes public.prepass_weekly_readout every Monday 9:30 AM Arizona; read the newest row.
+Data: Supabase project hdaftbqteexugqakgdbx. Check public.prepass_v2_data_status and the last 2 days of public.prepass_integrity_log first; if data is stale or an issue is open, tell me before analyzing. Use the v2 views and functions named in the playbook, never master_marketing_performance. Apply the approved notes in public.client_reporting_context (client_key 'prepass').
 
-How to report:
-- Lead with the 3 to 5 things that matter, compared with last week and the 4-week average.
-- Write recommendations for Adolfo (ad manager) as concrete actions: campaign, change, why, expected effect.
-- Plain language, Arizona time. Only post to ClickUp when I say so.
+Ad platforms, in my Chrome with my sign-ins: Meta Ads Manager account act_835557911720709; Google Ads customer 355-243-7936 under the EIC manager account. Find accounts by ID, not name. Never sign me out.
+
+Read only everywhere. Never change Meta, Google, Marketo, the campaign map or the database: no budget edits, pauses, new campaigns or accepted recommendations. Only look and recommend.
+
+ClickUp: weekly review "Review Overall Performance To Guide Ad Manager" (86b0xftjb); budget and Adolfo's updates "Budget Pacing" (86b12yphq). Read last week's actions and Adolfo's replies so you can say whether they worked. Only post to ClickUp when I say so.
+
+Style: plain language, Arizona time, lead with what matters. Every recommendation names the campaign, the change, why, the expected effect on the North Star and when to check it. No emails, names or person ids in anything for Adolfo or PrePass.
 ```
 
 Weekly kickoff (change the dates):
 
 ```
-Weekly deep dive, week of <Mon> to <Sun>.
-1. Freshness and last night's integrity checks.
-2. Read this week's row in prepass_weekly_readout and new comments on the ClickUp tasks.
-3. By segment and all ads: spend, leads, MQLs, SQLs, closed won, cost per MQL, cost per closed won, against last week and the 4-week average.
-4. Campaigns: top 3 and bottom 3 by cost per MQL with enough volume, and anything with spend and no leads.
-5. Month-to-date pacing.
-6. Anything that looks like a data problem rather than performance.
-Then draft the ClickUp update for Adolfo (what happened, 3 to 5 actions, what to watch) and show me before posting.
+Weekly deep dive, week of Mon <date> to Sun <date>.
+Follow the playbook for SMB, ABM and FD360 + Compliance, including the Meta and Google review for the top 3 movers each way.
+Also check this week: <anything specific>.
 ```
 
 For a QA chat, start with "Reporting QA: <what changed>" and follow the monthly routine in section 13.

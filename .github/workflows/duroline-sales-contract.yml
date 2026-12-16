@@ -1,0 +1,37 @@
+name: Duro Line Sales Contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/app/dashboard/durodyne/sales-pipeline/**'
+      - 'src/components/Duroline*.tsx'
+      - 'src/lib/duroline*'
+      - 'scripts/test-duroline-executive-summary.sh'
+      - '.github/workflows/duroline-sales-contract.yml'
+      - 'package.json'
+      - 'package-lock.json'
+
+permissions:
+  contents: read
+
+jobs:
+  sales-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Verify executive cohort, metrics, presentation and operational regressions
+        run: bash scripts/test-duroline-executive-summary.sh
+      - name: Lint executive surface
+        run: >-
+          npx eslint src/lib/duroline-executive-summary.ts
+          src/lib/duroline-executive-summary*.test.mts
+          src/components/DurolineExecutiveSummary.tsx
+          src/components/DurolineDailyLeadChart.tsx
+          src/components/DurolineSalesPipelineClient.tsx
+          src/app/dashboard/durodyne/sales-pipeline/page.tsx

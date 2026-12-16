@@ -4,6 +4,7 @@ import { durolineDefaultRangeSearch } from '@/lib/duroline-buyer-fit';
 import { requireClientAccess } from '@/lib/auth-guard';
 import { fetchDurolinePipelineSnapshot } from '@/services/duroline-pipeline-analytics';
 import DurolineSalesPipelineClient from '@/components/DurolineSalesPipelineClient';
+import DurolineExecutiveSummary from '@/components/DurolineExecutiveSummary';
 import { enrichReviewedBusinesses } from '@/lib/duroline-business-evidence';
 
 export const dynamic = 'force-dynamic';
@@ -14,8 +15,11 @@ export default async function DurolineSalesPipelinePage({ searchParams }: {
   await requireClientAccess('durodyne');
   const params = await searchParams;
   const evaluatedAt = new Date().toISOString();
-  const defaultRange = durolineDefaultRangeSearch(params, evaluatedAt);
-  if (defaultRange) redirect(`/dashboard/durodyne/sales-pipeline?${defaultRange}`);
+  const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] ?? '' : value ?? '';
+  const detailed = first(params.view) === 'detail';
+  // The presentation is a fixed 90-day view. Legacy cohort controls belong only to operational detail.
+  const defaultRange = detailed ? durolineDefaultRangeSearch(params, evaluatedAt) : null;
+  if (defaultRange) redirect(`/dashboard/durodyne/sales-pipeline?view=detail&${defaultRange}`);
   const result = await fetchDurolinePipelineSnapshot();
   if (result.status !== 'ready') {
     return <main className="mx-auto max-w-5xl px-4 py-12 sm:px-8">
@@ -29,8 +33,8 @@ export default async function DurolineSalesPipelinePage({ searchParams }: {
       </section>
     </main>;
   }
-  const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] ?? '' : value ?? '';
   const snapshot = { ...result.snapshot, leads: enrichReviewedBusinesses(result.snapshot.leads, process.env.DUROLINE_REVIEWED_BUSINESSES_JSON) };
+  if (!detailed) return <DurolineExecutiveSummary snapshot={snapshot} capturedAt={result.capturedAt} evaluatedAt={evaluatedAt} />;
   return <DurolineSalesPipelineClient snapshot={snapshot} capturedAt={result.capturedAt}
     start={first(params.start)} end={first(params.end)} evaluatedAt={evaluatedAt} />;
 }

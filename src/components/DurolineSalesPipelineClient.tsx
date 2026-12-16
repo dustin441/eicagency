@@ -125,13 +125,14 @@ export default function DurolineSalesPipelineClient({ snapshot, capturedAt, star
 
     <section className="rounded-2xl border border-slate-200 bg-white p-5" aria-label="Lead-created cohort filters">
       <form action="/dashboard/durodyne/sales-pipeline" method="get" className="flex flex-wrap items-end gap-3">
+        <input type="hidden" name="view" value="detail" />
         <label className="text-xs font-semibold text-slate-600">Lead created from<input name="start" type="date" defaultValue={validDate(start) ? start : ''} className="mt-2 block rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
         <label className="text-xs font-semibold text-slate-600">Lead created through<input name="end" type="date" defaultValue={validDate(end) ? end : ''} className="mt-2 block rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
         <button type="submit" className="rounded-lg bg-brand-forest px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Apply cohort</button>
-        <Link href="/dashboard/durodyne/sales-pipeline?range=all" aria-current={!start && !end ? 'page' : undefined} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600">All time</Link>
+        <Link href="/dashboard/durodyne/sales-pipeline?view=detail&range=all" aria-current={!start && !end ? 'page' : undefined} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600">All time</Link>
         {([30, 90] as const).map(days => {
           const preset = durolineCohortPreset(evaluatedAt, days);
-          return preset && <Link key={days} href={`/dashboard/durodyne/sales-pipeline?${new URLSearchParams(preset).toString()}`} aria-current={start === preset.start && end === preset.end ? 'page' : undefined} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:border-emerald-300 hover:text-brand-forest">Last {days} days</Link>;
+          return preset && <Link key={days} href={`/dashboard/durodyne/sales-pipeline?${new URLSearchParams({ ...preset, view: 'detail' }).toString()}`} aria-current={start === preset.start && end === preset.end ? 'page' : undefined} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:border-emerald-300 hover:text-brand-forest">Last {days} days</Link>;
         })}
       </form>
       <p className="mt-3 text-xs font-semibold text-brand-forest">Default review: last 30 days. All time includes earlier periods without dedicated inside-sales coverage.</p>

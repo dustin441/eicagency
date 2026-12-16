@@ -35,6 +35,9 @@ const opportunitySchema = z.object({
   status: z.enum(['open', 'won', 'lost', 'abandoned']), createdAt: date, updatedAt: date,
 });
 const COMPANY_FIELD_ID = 'SFoDbwYBmkxs9UQ4Y13s';
+// Native contact SINGLE_OPTIONS field verified in this location on 2026-12-16.
+// Similarly named opportunity fields are not interchangeable.
+const ANNUAL_LINE_SETS_FIELD_ID = 'soNJwargUH7xf8aT2BTr';
 const INDUSTRY_FORM_FIELDS = {
   [COMPANY_FIELD_ID]: 'company',
   dbfeVEXZcFVzXz3wHDbo: 'jobTitle',
@@ -172,6 +175,7 @@ export async function collectDurolinePipelineSnapshot(): Promise<DurolinePipelin
   // This POST is read-only, shares request pacing/deadline, and never enumerates the location.
   const contactIds = [...new Set(opportunities.flatMap(x => x.contactId ? [x.contactId] : []))];
   const companies = new Map<string, string | null>();
+  const annualPurchases = new Map<string, string | null>();
   const industryFields = new Map<string, Array<{ field: string; value: string }>>();
   for (let offset = 0; offset < contactIds.length; offset += CONTACT_BATCH_SIZE) {
     const batch = contactIds.slice(offset, offset + CONTACT_BATCH_SIZE);
@@ -186,6 +190,9 @@ export async function collectDurolinePipelineSnapshot(): Promise<DurolinePipelin
     if (result.total !== batch.length || result.contacts.length !== batch.length ||
       result.contacts.some(x => !requested.has(x.id))) throw new Error('Incomplete or out-of-scope HighLevel contacts');
     for (const contact of result.contacts) {
+      const annual = contact.customFields.filter(x => x.id === ANNUAL_LINE_SETS_FIELD_ID);
+      if (annual.length > 1) throw new Error('Conflicting HighLevel annual purchase fields');
+      annualPurchases.set(contact.id, annual.length ? parse(z.string().nullable(), annual[0].value) : null);
       const fields = contact.customFields.filter(x => x.id === COMPANY_FIELD_ID);
       if (fields.length > 1) throw new Error('Conflicting HighLevel company fields');
       const customCompany = fields.length ? parse(z.string().nullable(), fields[0].value) : null;
@@ -227,6 +234,8 @@ export async function collectDurolinePipelineSnapshot(): Promise<DurolinePipelin
       companyEvidenceAvailable: !!x.contactId && companies.has(x.contactId),
       industryFields: x.contactId ? industryFields.get(x.contactId) : undefined,
       industryEvidenceAvailable: !!x.contactId && industryFields.has(x.contactId),
+      annualLineSetPurchases: x.contactId ? annualPurchases.get(x.contactId) ?? null : null,
+      annualLineSetEvidenceAvailable: !!x.contactId && annualPurchases.has(x.contactId),
       name: x.name, stage: ghlStages.get(x.pipelineStageId)!, status: x.status, createdAt: x.createdAt, updatedAt: x.updatedAt })),
     deals: deals.map(x => {
       const stage = stages.get(x.stage.id)!;

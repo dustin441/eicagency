@@ -134,6 +134,31 @@ test('submitted evidence preserves both company fields, names/email and only ID-
   assert.doesNotMatch(JSON.stringify(lead), /PRIVATE|Heating Road/);
 });
 
+test('annual purchase self-report uses only the verified contact field and retains unknown values', async () => {
+  fixture();
+  transformContacts(body => ({ ...body, contacts: body.contacts.map((row, index) => ({ ...row,
+    customFields: [
+      { id: 'soNJwargUH7xf8aT2BTr', value: index ? 'future option' : '50-150' },
+      { id: 'F1IuyXHmJUG67TYi3tzF', value: '150+' },
+    ],
+  })) }));
+  const result = await collectDurolinePipelineSnapshot();
+  assert.deepEqual(result.leads.map(x => [x.annualLineSetPurchases, x.annualLineSetEvidenceAvailable]), [['50-150', true], ['future option', true]]);
+});
+
+test('annual purchase field blank, absent and duplicate evidence remain explicit', async () => {
+  for (const [fields, expected] of [[[], null], [[{ id: 'soNJwargUH7xf8aT2BTr', value: null }], null], [[{ id: 'soNJwargUH7xf8aT2BTr', value: '' }], '']] as const) {
+    fixture();
+    transformContacts(body => ({ ...body, contacts: body.contacts.map(row => ({ ...row, customFields: fields })) }));
+    const result = await collectDurolinePipelineSnapshot();
+    assert.equal(result.leads[0].annualLineSetPurchases, expected);
+    assert.equal(result.leads[0].annualLineSetEvidenceAvailable, true);
+  }
+  fixture();
+  transformContacts(body => ({ ...body, contacts: body.contacts.map(row => ({ ...row, customFields: [{ id: 'soNJwargUH7xf8aT2BTr', value: 'Less than 50' }, { id: 'soNJwargUH7xf8aT2BTr', value: '150+' }] })) }));
+  await assert.rejects(collectDurolinePipelineSnapshot(), /Conflicting HighLevel annual purchase fields/);
+});
+
 test('successful all-blank contact read differs from absent contact evidence', async () => {
   fixture();
   transformContacts(body => ({ ...body, contacts: body.contacts.map(row => ({ ...row, companyName: null, customFields: [], firstName: '', lastName: null, email: ' ' })) }));

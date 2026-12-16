@@ -10,6 +10,28 @@ test('presentation renders independent trend, honest empty evidence, and actiona
   for (const text of ['The sales opportunity', 'Last 90 days', 'Independent of selected cohort', 'Annual buying potential', 'Company/email evidence', 'N/A', 'Evidence unavailable', 'Agree the sales play', 'tracking or handoff gap', 'not unique buyers', 'not verified purchases']) assert.ok(html.includes(text), text);
 });
 
+test('broad trade evidence leads with direct plus adjacent across submitted and reviewed evidence', async () => {
+  const { default: Presentation } = await import('../components/DurolineSalesPresentation.tsx');
+  const base = { id: 'synthetic', name: 'Synthetic fixture', contactId: null, stage: 'New', status: 'open', updatedAt: null, quality: false, mmcDealIds: [], matchStatus: 'unmatched' as const, createdAt: '2026-12-01' };
+  const full = (field: string, value: string) => ({ ...base, industryEvidenceAvailable: true, industryFields: [{ field, value }] });
+  const cohort = [full('company', 'HVAC'), full('company', 'Plumbing'), full('firstName', 'Mechanical Services'), full('message', 'Refrigeration'),
+    { ...full('company', 'Ordinary'), reviewedBusinessEvidence: { category: 'adjacent' as const, description: 'Reviewed electrical contractor', sourceUrl: 'https://example.com' } },
+    full('company', 'Air Services'), full('company', 'Ordinary'), { ...base, createdAt: null }];
+  const html = renderToStaticMarkup(createElement(Presentation, { allLeads: [...cohort, full('company', 'HVAC')], cohortLeads: cohort, evaluatedAt: '2026-12-16T12:00:00Z', cohortLabel: 'Exact selected cohort' }));
+  assert.match(html, /5 of 8 all cohort opportunities/);
+  assert.match(html, /62.5%/);
+  assert.match(html, /Direct HVAC\/R or mechanical: 3/);
+  assert.match(html, /Adjacent trades: 2/);
+  assert.match(html, /Possible air or service signals: 1/);
+  assert.match(html, /not confirmed qualification or purchase/);
+  assert.ok(html.indexOf('Relevant or adjacent trade audience') < html.indexOf('Annual buying potential'));
+  const supporting = html.match(/<details[^>]*>[\s\S]*?<\/details>/)?.[0];
+  assert.ok(supporting && !supporting.startsWith('<details open'));
+  assert.match(supporting, /Supporting breakout: Company\/email evidence/);
+  assert.match(supporting, /1 of 8 all cohort opportunities/);
+  assert.match(html, /Exact selected cohort/);
+});
+
 test('annual ranges normalize without overlapping boundaries or guessing ambiguous answers', () => {
   for (const answer of ['<50', 'Less than 50', 'Under 50', '0–49', 'Less than 50 line sets per year']) assert.equal(presentation.normalizeAnnualPurchases(answer), 'under50', answer);
   for (const answer of ['50-150', '50 – 150', '50 to 150', '50—150 line sets annually']) assert.equal(presentation.normalizeAnnualPurchases(answer), '50to150', answer);

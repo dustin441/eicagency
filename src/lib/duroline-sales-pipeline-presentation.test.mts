@@ -25,8 +25,8 @@ const snapshot: DurolinePipelineSnapshot = {
     lead('undated', null, '150+', 'Fixture HVAC'),
   ],
 };
-const render = (start: string, end: string) => {
-  const html = renderToStaticMarkup(createElement(Pipeline, { snapshot, capturedAt: snapshot.capturedAt, evaluatedAt, start, end }));
+const render = (start: string, end: string, input = snapshot) => {
+  const html = renderToStaticMarkup(createElement(Pipeline, { snapshot: input, capturedAt: input.capturedAt, evaluatedAt, start, end }));
   const section = html.match(/<section id="sales-opportunity"[\s\S]*?<\/section>/)?.[0];
   assert.ok(section, 'real parent must render the sales opportunity section, not only its navigation link');
   for (const panel of ['sales-trend-title', 'Annual buying potential', 'Company/email evidence', 'Agree the sales play']) assert.ok(section.includes(panel), panel);
@@ -44,6 +44,28 @@ test('real parent renders full-snapshot trend with server clock and date-cohort 
   assert.match(section, /1 of 2 all cohort opportunities/);
   assert.match(section, />50%<\/p>/);
   assert.match(section, /unaffected by owner, category or table search/);
+});
+
+test('real parent keeps broad evidence cohort-scoped and strict company/email supporting only', () => {
+  const input = { ...snapshot, leads: [
+    lead('outside', '2026-11-01T12:00:00Z', '150+', 'HVAC'),
+    lead('direct', '2026-12-01T12:00:00Z', '150+', 'HVAC'),
+    lead('adjacent', '2026-12-02T12:00:00Z', '<50', 'Plumbing'),
+    { ...lead('name', '2026-12-03T12:00:00Z', '<50', ''), industryFields: [{ field: 'lastName', value: 'Mechanical Services' }] },
+    { ...lead('reviewed', '2026-12-04T12:00:00Z', '<50', 'Ordinary'), reviewedBusinessEvidence: { category: 'direct' as const, description: 'Reviewed HVAC business', sourceUrl: 'https://example.com' } },
+    lead('possible', '2026-12-05T12:00:00Z', '<50', 'Air Services'),
+  ] };
+  const section = render('2026-12-01', '2026-12-16', input);
+  assert.match(section, /4 of 5 all cohort opportunities/);
+  assert.match(section, /Direct HVAC\/R or mechanical: 3/);
+  assert.match(section, /Adjacent trades: 1/);
+  assert.match(section, /Possible air or service signals: 1/);
+  assert.match(section, />6 opportunities</);
+  assert.ok(section.indexOf('Relevant or adjacent trade audience') < section.indexOf('Annual buying potential'));
+  const supporting = section.match(/<details[^>]*>[\s\S]*?<\/details>/)?.[0];
+  assert.ok(supporting);
+  assert.match(supporting, /1 of 5 all cohort opportunities/);
+  assert.doesNotMatch(supporting, /<details[^>]*\bopen/);
 });
 
 test('real parent labels all-time, open-ended and invalid-date fallback cohorts accurately', () => {

@@ -7,6 +7,7 @@ import type { DurolineDeal, DurolineLead, DurolinePipelineSnapshot } from '@/lib
 import DurolineMmcSourceSummary from '@/components/DurolineMmcSourceSummary';
 import DurolineBuyerFitSnapshot from '@/components/DurolineBuyerFitSnapshot';
 import DurolinePurchasePaths from '@/components/DurolinePurchasePaths';
+import DurolineSalesPresentation from '@/components/DurolineSalesPresentation';
 import { classifyIndustrySubmission, DEMAND_CATEGORY_LABELS, INDUSTRY_FIELD_LABELS, type IndustryField, type DemandCategory, DUROLINE_QUALITY_STAGES, durolineCohortPreset, summarizeBuyerFit } from '@/lib/duroline-buyer-fit';
 
 const QUALITY_STAGES: readonly string[] = DUROLINE_QUALITY_STAGES;
@@ -138,7 +139,13 @@ export default function DurolineSalesPipelineClient({ snapshot, capturedAt, star
       <p className="mt-3 text-xs leading-5 text-slate-500"><strong className="text-slate-700">{filtered ? `Lead-created cohort: ${start || 'earliest'} through ${end || 'latest'} (UTC, inclusive).` : 'All-time leads · latest current state.'}</strong> Dates select HighLevel lead creation, not sales activity or close dates. Presets include the evaluated day in UTC and are anchored to {timestamp(evaluatedAt)}. {filtered && 'Leads without creation dates and MMC-only or ambiguous deals are excluded from cohort metrics.'}</p>
     </section>
 
-    <nav aria-label="Sales pipeline sections" className="flex flex-wrap gap-4 text-sm font-semibold text-brand-forest"><a href="#demand-snapshot">Demand assessment</a><a href="#purchase-paths">Two purchase paths</a><a href="#headline-title">Current pipeline</a><a href="#lead-detail">All lead detail</a></nav>
+    <nav aria-label="Sales pipeline sections" className="flex flex-wrap gap-4 text-sm font-semibold text-brand-forest"><a href="#sales-opportunity">The sales opportunity</a><a href="#demand-snapshot">Demand assessment</a><a href="#purchase-paths">Two purchase paths</a><a href="#headline-title">Current pipeline</a><a href="#lead-detail">All lead detail</a></nav>
+    <DurolineSalesPresentation
+      allLeads={snapshot.leads}
+      cohortLeads={cohort.leads}
+      evaluatedAt={evaluatedAt}
+      cohortLabel={filtered ? `Lead-created cohort: ${start || 'earliest'} through ${end || 'latest'} (UTC, inclusive).` : 'All-time leads · latest current state.'}
+    />
     <DurolineBuyerFitSnapshot leads={cohort.leads} />
     <DurolinePurchasePaths leads={cohort.leads} />
 

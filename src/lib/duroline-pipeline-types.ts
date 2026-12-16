@@ -9,6 +9,10 @@ export type DurolineLead = {
   industryFields?: Array<{ field: string; value: string }>;
   /** Scoped contact read succeeded, including when all approved values are blank. */
   industryEvidenceAvailable?: boolean;
+  /** Raw current CRM self-report, not verified orders or a historical answer timestamp. */
+  annualLineSetPurchases?: string | null;
+  /** Successful read of the allowlisted annual-purchase field; absent on legacy snapshots. */
+  annualLineSetEvidenceAvailable?: boolean;
   name: string;
   stage: string;
   status: string;

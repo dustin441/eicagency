@@ -26,7 +26,7 @@ People who enroll themselves on PrePass's enrollment site rarely carry ad tags i
 
 ## Known behavior
 
-- Capture coverage of enrollment closes is 17% for people enrolled before 2026-11-18 and 44% for people enrolled afterwards (checked 2026-12-02). The remaining enrollments have no capture row; the reason is not yet known per path.
+- Capture coverage of enrollment closes is 17% for people enrolled before 2026-11-18 and 44% for people enrolled afterwards (checked 2026-12-02). On 2026-12-16: about 80% for people created since 2026-11-23 (325 of 406 closes Nov 30 to Dec 15, 4 of them matched only by phone) and 32% for people created earlier. Captures arrive daily from both sites and all three paths. Of 134 people captured Dec 1 to 14 with a campaign tag, 111 were credited; 10 had lost the credit to a Marketo merge (fixed 2026-12-16, runbook 16) and 7 were customers who had already closed.
 - A click ID alone in the queue does not credit a campaign (the Google lookup below fixes that for Google; Meta click IDs cannot be resolved).
 
 ## Google click-ID lookup

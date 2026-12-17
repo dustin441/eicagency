@@ -43,7 +43,7 @@ select count(*) > 0 as hermes_view_has_unidentified from public.prepass_v2_segme
 -- 8. Placeholder trigger on the capture queue is in place
 select count(*) = 1 as trigger_present from pg_trigger where tgname = 'prepass_clean_attribution_before' and not tgisinternal;
 
--- 9. Scheduled jobs inside Supabase (docs list four pg_cron jobs, including prepass-meta-lead-arrival-check at 5 10 * * * and prepass-marketo-removals-check at 10 10 * * *; the Marketo load and refresh are on the VPS)
+-- 9. Scheduled jobs inside Supabase (docs list the pg_cron jobs, including prepass-meta-lead-arrival-check at 5 10 * * *, prepass-marketo-removals-check at 10 10 * * * and prepass-mirror-completeness-check at 15 10 * * *; the Marketo load and refresh are on the VPS)
 select jobname, schedule, active from cron.job order by 1;
 
 -- 10. Meta lead-form arrival check exists and is scheduled (docs: qa-and-health.md, meta_lead_arrival). Both true.
@@ -71,3 +71,10 @@ select mk.channel('Website', 'display', 'google') = 'paid_other' as google_displ
        mk.channel('Website', null, 'google') = 'organic_inbound' as plain_google_organic,
        mk.channel('Website', null, 'Instagram_Feed') = 'paid_social' as meta_placement_paid,
        not exists (select 1 from pg_depend d join pg_rewrite r on r.oid = d.objid where to_regclass('mk.mv_ad_unidentified_prev') is not null and d.refobjid = to_regclass('mk.mv_ad_unidentified_prev') and r.ev_class <> d.refobjid) as nothing_reads_prev;
+
+-- 15. Enrollment credit follows Marketo merges; mirror completeness check is live (docs: runbooks.md 16, qa-and-health.md mirror_completeness). All true.
+select to_regclass('mk.person_id_final') is not null as merge_map_exists,
+       position('person_id_final' in pg_get_viewdef('mk.mv_person_assign'::regclass)) > 0 as assign_uses_merge_map,
+       to_regprocedure('public.prepass_check_mirror_completeness()') is not null as completeness_check_exists,
+       exists (select 1 from cron.job where jobname = 'prepass-mirror-completeness-check' and active) as completeness_check_scheduled,
+       not exists (select 1 from pg_depend d join pg_rewrite r on r.oid = d.objid where to_regclass('mk.mv_person_assign_prev_20261216') is not null and d.refobjid = to_regclass('mk.mv_person_assign_prev_20261216') and r.ev_class <> d.refobjid and r.ev_class not in (coalesce(to_regclass('mk.mv_ad_unidentified_prev'), 0::regclass), coalesce(to_regclass('mk.mv_ad_unidentified_prev_20261216'), 0::regclass))) as only_old_copies_read_prev;

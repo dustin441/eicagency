@@ -169,6 +169,16 @@ export function SegmentTab({ data, comp, extras, compExtras, media, view, basePa
     : [];
   const mqlGoal = MQL_GOALS[data.segment];
   const mediaByLabel = new Map((media?.campaigns ?? []).map((c) => [c.label, c]));
+  // Campaigns of this segment left out of the table (no results and $100 or less): one summary row so the table adds up to the segment spend.
+  const smallCampaigns = data.campaigns.filter((c) => !rows.includes(c) && c.campaign_segment === data.segment && (c.spend ?? 0) > 0);
+  const smallSpend = smallCampaigns.reduce((s, c) => s + (c.spend ?? 0), 0);
+  const smallMedia = smallCampaigns.reduce(
+    (acc, c) => {
+      const m = mediaByLabel.get(c.label);
+      return m ? { clicks: acc.clicks + m.clicks, impressions: acc.impressions + m.impressions, found: true } : acc;
+    },
+    { clicks: 0, impressions: 0, found: false },
+  );
   const arrival = metaArrival(data);
 
   return (
@@ -287,6 +297,18 @@ export function SegmentTab({ data, comp, extras, compExtras, media, view, basePa
                   </tr>
                 );
               })}
+              {smallCampaigns.length > 0 && (
+                <tr key="__small_campaigns">
+                  <Td left>
+                    <span className="text-gray-500">
+                      {smallCampaigns.length === 1 ? smallCampaigns[0].label : `${smallCampaigns.length} smaller campaigns`}
+                      <span className="ml-2 text-[11px]">no results, $100 or less{smallCampaigns.length === 1 ? '' : ' each'}</span>
+                    </span>
+                  </Td>
+                  <Td>{money(smallSpend)}</Td><Td>{smallMedia.found ? fmtNumber(smallMedia.clicks) : '—'}</Td><Td>{smallMedia.found ? fmtNumber(smallMedia.impressions) : '—'}</Td>
+                  <Td>0</Td><Td>—</Td><Td>0</Td><Td>0</Td><Td>0</Td><Td>—</Td><Td>—</Td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

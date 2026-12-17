@@ -187,4 +187,6 @@ delete from mk.person_removed where id = <id>;
 
 The next nightly id check would remove a person again if Marketo still does not return them, so confirm in Marketo first.
 
-Not handled: credit that sits in a side table under the losing id (an enrollment capture or a Meta lead identity matched to that id) does not move to the surviving record. On 2026-12-10 that was 11 of 680 removed records; the surviving person then counts with no ad credit.
+Credit after a merge (since 2026-12-16): campaign tags move to the surviving record inside Marketo (503 of 529 checked), Meta form credit falls back to the email, and enrollment captures stored under the losing id are re-pointed to the survivor through `mk.person_id_final` (built from `merged_into`, follows chains). The first run gave 17 surviving people their capture credit back (8 of them won).
+
+People merged during the day keep counting until the next morning's run. That is expected: the dashboard shows the state of the 06:30 load.

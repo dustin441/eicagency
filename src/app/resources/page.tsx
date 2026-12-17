@@ -228,6 +228,7 @@ export default function ResourcesPage() {
           </div>
           <div className="grid gap-5 lg:grid-cols-3">
             {[
+              { image: '/resources/assets/adding-paid-media-agency-checklist.svg', title: 'Adding Paid Media to Your Agency - A Checklist on How to Start', copy: 'Download the complete checklist and cover these 5 key areas.', href: 'https://drive.google.com/file/d/1xe7cdv-iq5ZVrCP-CJshmOtyTYlgsh3p/view?usp=drive_link' },
               { image: '/resources/assets/white-label-agency-hiring-checklist.svg', title: 'The Complete Checklist for Hiring a White Label Paid Media Agency', copy: 'Download the complete checklist for the areas you need to cover when making this decision.', href: 'https://drive.google.com/file/d/1X-a6YSF9OXJmE0eSbHpQ26koqKnH9c5x/view?usp=drive_link' },
               { image: '/resources/assets/tool-manufacturer-case-study.jpg', title: 'Tool Manufacturer Case Study', copy: 'How A Tool Manufacturer Doubled Leads and Cut Cost-Per-Lead by 46% Without Increasing Ad Spend', href: 'https://drive.google.com/file/d/1cTeCNYb5hueGAI5RKX1S_I9NywXiOBA5/view?usp=sharing' },
               { image: '/resources/assets/Blueprint_Thumb_07_16.svg', title: 'Marketing Funnel Blueprint', copy: 'A full digital advertising guide for every stage of the funnel including metrics, creative and channels to track.', href: 'https://drive.google.com/file/d/1dxrrOx7IyosSraMhZkKRhhfqNImJ7ufd/view?usp=drive_link' },

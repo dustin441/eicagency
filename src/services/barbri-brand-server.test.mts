@@ -20,6 +20,7 @@ test('real Supabase adapter scopes provider tables, inclusive dates, stable page
   assert.equal(urls[1].searchParams.get('offset'), '1000');
   assert.equal(await repo.budget('barbri-pe', '2026-03-01'), 12500);
   assert.equal(urls[2].searchParams.get('client'), 'eq.barbri-pe');
+  assert.equal(urls[2].searchParams.get('period_start'), 'eq.2026-03-01');
 });
 
 test('real Supabase adapter never returns page-one totals after a page-two failure', async () => {

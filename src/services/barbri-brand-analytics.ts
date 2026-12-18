@@ -26,7 +26,7 @@ export function createBarbriRepository(brand: Brand, db = createEicSupabaseClien
     async budget(clientId, monthStart) {
       // Use only a budget covering the current month, never a stale latest row.
       const { data, error } = await db.from('budgets').select('budget').eq('client', clientId)
-        .lte('period_start', monthStart).gte('period_end', monthStart)
+        .eq('period_start', monthStart).gte('period_end', monthStart)
         .order('period_start', { ascending: false }).limit(1);
       if (error) throw new Error('Unable to load budget');
       const value = data?.[0]?.budget;

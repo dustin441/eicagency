@@ -13,6 +13,16 @@ Six independent clients, separate provider tables, English UI. `/dashboard/barbr
 
 Each route requires its own `requireClientAccess` ID. Agency/super-admin access follows the existing portal model. Existing client grants are not silently expanded.
 
+## Review adjustments (same feature branch; no production release)
+
+- Default comparison: completed MTD through yesterday versus the matching number of days in the previous month (clamped to that month's length). Explicit date ranges are independent.
+- Monthly pacing sums the available, successfully read platforms and names every omitted platform. An inaccessible Reddit account no longer suppresses valid pacing.
+- Monthly budget is optional and manually editable via an authorized pencil control. Writes are scoped to the selected brand and server-verified current month in the existing EIC `budgets` store; no advertising budget is changed.
+- Pacing shows budget, completed-month spend, required daily spend, the latest seven complete days' average, and projected total = spend + trailing-seven-day average × days remaining.
+- Bar Review excludes Meta `FT_Leads` and LinkedIn `SME firms` / `Government and Enterprise` from its North Stars and pacing. Their spend/leads are retained in **Outside Bar Review pacing**. Raw source rows are not deleted.
+- Campaign tables retain immutable internal identity but display campaign names without appended IDs and sort by current spend descending.
+- CLS Paralegal Meta leads include the exact native form event plus `offsite_conversion.fb_pixel_lead`, with each action key counted once; aliases are not added again. See the collector note for the refreshed evidence.
+
 ## Data plane
 
 Analytics use `createEicSupabaseClient()` from `src/lib/spartaco-supabase-server.ts`, the same EIC data project as Duro Dyne (`lozgnyxixzfxokllevtb`). The default `createServerSupabaseClient()` points at the separate PrePass/auth project and must not be substituted. Vercel already has `SPARTACO_SUPABASE_URL` and `SPARTACO_SUPABASE_SERVICE_ROLE_KEY` for Preview and Production; no new frontend secret is needed.

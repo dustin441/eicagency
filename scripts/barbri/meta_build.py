@@ -45,7 +45,7 @@ return [{json:{events,adsets:sets.length}}];
         nodes.append(insights);edge(con,prev,insights['name'])
         normalize=node(b+' normalize','code',{'jsCode':f"""
 const account=$('{b} account').first().json;
-const events={'$("Resolve CLS exact events").first().json.events' if b=='cls' else '{}'};
+const events={'$("Resolve CLS exact events").first().json.events' if b=='cls' else "{'6989147227849':'onsite_conversion.lead_grouped'}" if b=='barreview' else '{}'};
 const pages=$input.all();const raw=pages.flatMap(i=>i.json.data||[]);
 if(pages.some(i=>!Array.isArray(i.json.data)))throw new Error('Malformed Meta insights response');
 const exact=(arr,key)=>Number((arr||[]).find(v=>v.action_type===key)?.value||0);
@@ -56,10 +56,11 @@ const rows=raw.map(r=>{{
  const purchase=exact(r.actions,'offsite_conversion.fb_pixel_purchase');
  const revenue=exact(r.action_values,'offsite_conversion.fb_pixel_purchase');
  const leadKey=events[r.campaign_id]||null;
- const leads=leadKey?exact(r.actions,leadKey):null;
+ const leadKeys=leadKey?[...new Set([leadKey,...((('{b}'==='cls' && r.campaign_id==='23851249219100447') || ('{b}'==='barreview' && r.campaign_id==='6989147227849'))?['offsite_conversion.fb_pixel_lead']:[])])]:[];
+ const leads=leadKey?leadKeys.reduce((sum,key)=>sum+exact(r.actions,key),0):null;
  const n=r.campaign_name.toLowerCase().replace(/[-_]+/g,' ');
  const product=n.includes('advanced paralegal')?'Advanced Paralegal':n.includes('paralegal')?'Paralegal':n.includes('legal nurse')?'Legal Nurse':'Other';
- return {{date:r.date_start,campaign_id:r.campaign_id,campaign_name:r.campaign_name,account_id:r.account_id,currency:account.currency,timezone:account.timezone_name,spend:Number(r.spend||0),impressions:Number(r.impressions||0),clicks:Number(r.clicks||0),purchases:purchase,purchase_value:revenue,leads,checkouts:exact(r.actions,'offsite_conversion.fb_pixel_initiate_checkout'),conversion_value:revenue,conversions:leadKey?leads:purchase,product,updated_at:new Date().toISOString()}};
+ return {{date:r.date_start,campaign_id:r.campaign_id,campaign_name:r.campaign_name,account_id:r.account_id,currency:account.currency,timezone:account.timezone_name,spend:Number(r.spend||0),impressions:Number(r.impressions||0),clicks:Number(r.clicks||0),purchases:purchase,purchase_value:revenue,leads,checkouts:exact(r.actions,'offsite_conversion.fb_pixel_initiate_checkout'),conversion_value:revenue,conversions:{'leadKey?leads:purchase' if b=='cls' else 'purchase'},product,updated_at:new Date().toISOString()}};
 }});
 return [{{json:{{brand:'{b}',pages:pages.length,source_rows:raw.length,rows}}}}];
 """});nodes.append(normalize);edge(con,insights['name'],normalize['name'])

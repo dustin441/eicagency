@@ -8,7 +8,16 @@ test('account-local MTD defaults and prior month comparison do not use the serve
   const filters = resolveFilters({}, 'America/New_York', now);
   assert.equal(filters.start, '2026-02-01');
   assert.equal(filters.comp_start, '2026-01-01');
-  assert.equal(filters.comp_end, '2026-01-31');
+  assert.equal(filters.end, '2026-02-27');
+  assert.equal(filters.comp_end, '2026-01-27');
+  assert.deepEqual(resolveFilters({}, 'UTC', new Date('2026-12-18T12:00:00Z')), { start: '2026-12-01', end: '2026-12-17', comp_start: '2026-11-01', comp_end: '2026-11-17', channel: 'all' });
+  assert.equal(resolveFilters({}, 'UTC', new Date('2026-03-31T12:00:00Z')).comp_end, '2026-02-28');
+  const first = resolveFilters({}, 'UTC', new Date('2026-03-01T12:00:00Z'));
+  assert.equal(first.start, '2026-03-01');
+  assert.equal(first.end, '2026-02-28');
+  assert.equal(first.comp_start, '2026-02-01');
+  assert.equal(first.comp_end, '2026-01-31');
+  assert.equal(resolveFilters({ start: '2026-01-01', end: '2026-12-31', comp_start: '2024-01-01', comp_end: '2024-12-31' }, 'UTC', now).end, '2026-12-31');
   assert.throws(() => resolveFilters({ start: '2026-02-30' }, 'UTC', now), /Invalid/);
   assert.throws(() => resolveFilters({ channel: 'fake' }, 'UTC', now), /Invalid/);
   assert.throws(() => resolveFilters({ start: '2026-03-05', end: '2026-03-01' }, 'UTC', now), /Invalid/);

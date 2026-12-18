@@ -73,16 +73,21 @@ export function resolveFilters(search: Search, timezone: string, now = new Date(
   const month = calendarWindow(now, timezone);
   const prevEnd = new Date(`${month.start}T00:00:00Z`); prevEnd.setUTCDate(0);
   const prevStart = new Date(prevEnd); prevStart.setUTCDate(1);
+  const completedEnd = new Date(`${month.end}T00:00:00Z`); completedEnd.setUTCDate(completedEnd.getUTCDate() - 1);
+  const comparisonEnd = new Date(prevStart); comparisonEnd.setUTCDate(Math.min(month.elapsed - 1, prevEnd.getUTCDate()));
   const get = (key: string, fallback: string) => {
     const raw = search[key];
     if (Array.isArray(raw)) throw new Error('Invalid filter parameters');
     return raw || fallback;
   };
-  const filters = { start: get('start', month.start), end: get('end', month.end), comp_start: get('comp_start', iso(prevStart)), comp_end: get('comp_end', iso(prevEnd)), channel: get('channel', 'all') };
+  const filters = { start: get('start', month.start), end: get('end', iso(completedEnd)), comp_start: get('comp_start', iso(prevStart)), comp_end: get('comp_end', iso(comparisonEnd)), channel: get('channel', 'all') };
   for (const date of [filters.start, filters.end, filters.comp_start, filters.comp_end]) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) || iso(new Date(date)) !== date) throw new Error('Invalid date filters');
   }
-  if (filters.start > filters.end || filters.comp_start > filters.comp_end || !['all', ...PLATFORMS].includes(filters.channel)) throw new Error('Invalid filter parameters');
+  // A default first-of-month window is intentionally empty, never today's partial delivery.
+  const emptyCurrent = month.elapsed === 1 && !search.start && !search.end;
+  const emptyPrevious = month.elapsed === 1 && !search.comp_start && !search.comp_end;
+  if ((!emptyCurrent && filters.start > filters.end) || (!emptyPrevious && filters.comp_start > filters.comp_end) || !['all', ...PLATFORMS].includes(filters.channel)) throw new Error('Invalid filter parameters');
   return filters as Filters;
 }
 export async function fetchAllPages<T>(read: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>, size = 1000): Promise<T[]> {

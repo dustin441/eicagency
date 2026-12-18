@@ -176,7 +176,7 @@ select run_at, status, detail from prepass_integrity_log where check_name = 'mar
 select reason, source, count(*), count(*) filter (where person_row is not null) removed_from_mirror from mk.person_removed group by 1,2;
 ```
 
-Over the limit: look at what is waiting (`select reason, source, count(*) from mk.person_removed r join mk.person p using (id) group by 1,2;`). If it is a real merge clean-up by PrePass ops, apply with a higher limit: `select mk.record_person_removals('[]'::jsonb, true, <limit>);`, then refresh as in section 5 (or wait for the 06:30 refresh).
+Over the limit: look at what is waiting (`select reason, source, count(*) from mk.person_removed r join mk.person p using (id) group by 1,2;`). If it is a real merge clean-up by PrePass ops, apply with a higher limit: `select mk.record_person_removals('[]'::jsonb, true, <limit>);`, then refresh as in section 5 (or wait for the 06:30 refresh). Tens of thousands at once (the 2026-12-18 list deletion) run past the SQL tool's time limit in one statement: remove them in batches of 25,000 with `set enable_mergejoin = off; set enable_hashjoin = off;` and the same delete-and-copy as the function (decisions-and-lessons 12-18), then call the function for the rest so it logs `ok` and resolves the issue.
 
 Restore one person (for example a wrong `not_found`):
 

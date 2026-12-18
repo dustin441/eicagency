@@ -1,0 +1,1077 @@
+{
+  "name": "BARBRI Family | Google Ads \u2192 Supabase | 3h",
+  "nodes": [
+    {
+      "id": "f0ca2041-2072-4477-8ccf-6bc89f959ccf",
+      "name": "Every 3 hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 */3 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "838f5cd6-4ab7-45cb-bca4-506350238b77",
+      "name": "Manual backfill",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "02b81b5b-5764-48c6-9aa3-d45ffa8e143f",
+      "name": "Refresh BARBRI OAuth",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://oauth2.googleapis.com/token",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "grant_type",
+              "value": "refresh_token"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "4SjJY5t6MpTDjPlP",
+          "name": "BARBRI Global | Google OAuth refresh | managed"
+        }
+      }
+    },
+    {
+      "id": "345d4974-aab2-4d09-80f1-30d2ee8aa7dd",
+      "name": "barreview delivery",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://googleads.googleapis.com/v23/customers/2790524776/googleAds:searchStream",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "login-customer-id",
+              "value": "8174108318"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Refresh BARBRI OAuth').first().json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {query: `SELECT campaign.id, campaign.name, segments.date, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN '${$now.setZone(\"America/Chicago\").minus({days:89}).toFormat('yyyy-MM-dd')}' AND '${$now.setZone(\"America/Chicago\").toFormat('yyyy-MM-dd')}'`} }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fF1T1Uxr4PEv6z3I",
+          "name": "BARBRI Global | Google Ads developer header"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "b481ee23-8779-4986-914a-1da0b061e504",
+      "name": "barreview actions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://googleads.googleapis.com/v23/customers/2790524776/googleAds:searchStream",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "login-customer-id",
+              "value": "8174108318"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Refresh BARBRI OAuth').first().json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {query: `SELECT campaign.id, segments.date, segments.conversion_action, segments.conversion_action_name, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN '${$now.setZone(\"America/Chicago\").minus({days:89}).toFormat('yyyy-MM-dd')}' AND '${$now.setZone(\"America/Chicago\").toFormat('yyyy-MM-dd')}'`} }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fF1T1Uxr4PEv6z3I",
+          "name": "BARBRI Global | Google Ads developer header"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "a577d132-0967-4115-939f-df5f2fe63cb4",
+      "name": "barreview normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "jsCode": "function rows(items){ const out=[];function visit(v){if(Array.isArray(v))v.forEach(visit);else if(v && Array.isArray(v.results))out.push(...v.results);else if(v && v.error)throw Error('Incomplete Google response');}items.forEach(i=>visit(i.json));return out;}\nconst actions=rows($input.all()); const map=new Map();\nconst purchaseIds=[\"790929353\"]; const leadIds=[];\nfor(const r of actions){const key=r.campaign.id+'|'+r.segments.date;let v=map.get(key);if(!v){v={p:0,pv:0,l:0};map.set(key,v);}const id=r.segments.conversionAction.split('/').pop();if(purchaseIds.includes(id)){v.p+=Number(r.metrics.conversions||0);v.pv+=Number(r.metrics.conversionsValue||0);}if(leadIds.includes(id))v.l+=Number(r.metrics.conversions||0);}\nconst delivery=rows($('barreview delivery').all());\nconst data=delivery.map(r=>{const x=map.get(r.campaign.id+'|'+r.segments.date)||{p:0,pv:0,l:0};const n=r.campaign.name;const product=/advanced[ _+-]*paralegal|(?:^|[-_])apl(?:[-_]|$)/i.test(n)?'Advanced Paralegal':/legal[ _+-]*nurse|(?:^|[-_])lnc(?:[-_]|$)/i.test(n)?'Legal Nurse':/paralegal|(?:^|[-_])pl(?:[-_]|$)/i.test(n)?'Paralegal':'Other';return {date:r.segments.date,campaign_id:r.campaign.id,campaign_name:n,account_id:'2790524776',currency:'USD',timezone:'America/Chicago',spend:Number(r.metrics.costMicros||0)/1e6,impressions:Number(r.metrics.impressions||0),clicks:Number(r.metrics.clicks||0),purchases:purchaseIds.length?x.p:null,purchase_value:purchaseIds.length?x.pv:null,leads:leadIds.length?x.l:null,checkouts:null,conversion_value:Number(r.metrics.conversionsValue||0),conversions:Number(r.metrics.conversions||0),product:\"barreview\"==='cls'?product:null,updated_at:new Date().toISOString()};});\n// One atomic warehouse write per brand; empty valid source clears only refreshed dates.\nreturn [{json:{rows:JSON.stringify(data),start:$now.setZone('America/Chicago').minus({days:89}).toFormat('yyyy-MM-dd'),end:$now.setZone('America/Chicago').toFormat('yyyy-MM-dd'),source_rows:data.length}}];"
+      }
+    },
+    {
+      "id": "d15ec6e6-b3c5-4e3b-8179-af5130ad4802",
+      "name": "barreview upsert",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH incoming AS (SELECT * FROM jsonb_to_recordset($1::jsonb) AS x(date date,campaign_id text,campaign_name text,account_id text,currency text,timezone text,spend numeric,impressions bigint,clicks bigint,purchases numeric,purchase_value numeric,leads numeric,checkouts numeric,conversion_value numeric,conversions numeric,product text,updated_at timestamptz)),\nupserted AS (INSERT INTO public.barbri_barreview_google (date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at) SELECT date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at FROM incoming ON CONFLICT(campaign_id,date) DO UPDATE SET campaign_name=EXCLUDED.campaign_name, account_id=EXCLUDED.account_id, currency=EXCLUDED.currency, timezone=EXCLUDED.timezone, spend=EXCLUDED.spend, impressions=EXCLUDED.impressions, clicks=EXCLUDED.clicks, purchases=EXCLUDED.purchases, purchase_value=EXCLUDED.purchase_value, leads=EXCLUDED.leads, checkouts=EXCLUDED.checkouts, conversion_value=EXCLUDED.conversion_value, conversions=EXCLUDED.conversions, product=EXCLUDED.product, updated_at=EXCLUDED.updated_at RETURNING campaign_id,date),\nremoved AS (DELETE FROM public.barbri_barreview_google old WHERE old.account_id='2790524776' AND old.date BETWEEN $2::date AND $3::date AND NOT EXISTS (SELECT 1 FROM incoming i WHERE i.campaign_id=old.campaign_id AND i.date=old.date) RETURNING 1)\nINSERT INTO public.barbri_google_sync_runs(execution_id,brand,period_start,period_end,rows_upserted,stale_rows_removed) SELECT $4,'barreview',$2::date,$3::date,(SELECT count(*) FROM upserted),(SELECT count(*) FROM removed) ON CONFLICT(execution_id,brand) DO UPDATE SET completed_at=now() RETURNING *;",
+        "options": {
+          "queryReplacement": "={{ [$json.rows, $json.start, $json.end, $execution.id] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "rKcovog2xFgGE2Cm",
+          "name": "EIC Team Supabase Postgres 2026-08"
+        }
+      }
+    },
+    {
+      "id": "f9036669-ce27-4f17-b044-0ccb5cae14ec",
+      "name": "adaptibar delivery",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://googleads.googleapis.com/v23/customers/7408201849/googleAds:searchStream",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "login-customer-id",
+              "value": "8174108318"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Refresh BARBRI OAuth').first().json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {query: `SELECT campaign.id, campaign.name, segments.date, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN '${$now.setZone(\"America/Chicago\").minus({days:89}).toFormat('yyyy-MM-dd')}' AND '${$now.setZone(\"America/Chicago\").toFormat('yyyy-MM-dd')}'`} }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fF1T1Uxr4PEv6z3I",
+          "name": "BARBRI Global | Google Ads developer header"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "2c55909b-184e-4d47-b935-c41cf1a3ef01",
+      "name": "adaptibar actions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://googleads.googleapis.com/v23/customers/7408201849/googleAds:searchStream",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "login-customer-id",
+              "value": "8174108318"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Refresh BARBRI OAuth').first().json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {query: `SELECT campaign.id, segments.date, segments.conversion_action, segments.conversion_action_name, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN '${$now.setZone(\"America/Chicago\").minus({days:89}).toFormat('yyyy-MM-dd')}' AND '${$now.setZone(\"America/Chicago\").toFormat('yyyy-MM-dd')}'`} }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fF1T1Uxr4PEv6z3I",
+          "name": "BARBRI Global | Google Ads developer header"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "6f4e41ed-6ddf-4e54-b04c-e3854545b1cf",
+      "name": "adaptibar normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "jsCode": "function rows(items){ const out=[];function visit(v){if(Array.isArray(v))v.forEach(visit);else if(v && Array.isArray(v.results))out.push(...v.results);else if(v && v.error)throw Error('Incomplete Google response');}items.forEach(i=>visit(i.json));return out;}\nconst actions=rows($input.all()); const map=new Map();\nconst purchaseIds=[]; const leadIds=[];\nfor(const r of actions){const key=r.campaign.id+'|'+r.segments.date;let v=map.get(key);if(!v){v={p:0,pv:0,l:0};map.set(key,v);}const id=r.segments.conversionAction.split('/').pop();if(purchaseIds.includes(id)){v.p+=Number(r.metrics.conversions||0);v.pv+=Number(r.metrics.conversionsValue||0);}if(leadIds.includes(id))v.l+=Number(r.metrics.conversions||0);}\nconst delivery=rows($('adaptibar delivery').all());\nconst data=delivery.map(r=>{const x=map.get(r.campaign.id+'|'+r.segments.date)||{p:0,pv:0,l:0};const n=r.campaign.name;const product=/advanced[ _+-]*paralegal|(?:^|[-_])apl(?:[-_]|$)/i.test(n)?'Advanced Paralegal':/legal[ _+-]*nurse|(?:^|[-_])lnc(?:[-_]|$)/i.test(n)?'Legal Nurse':/paralegal|(?:^|[-_])pl(?:[-_]|$)/i.test(n)?'Paralegal':'Other';return {date:r.segments.date,campaign_id:r.campaign.id,campaign_name:n,account_id:'7408201849',currency:'USD',timezone:'America/Chicago',spend:Number(r.metrics.costMicros||0)/1e6,impressions:Number(r.metrics.impressions||0),clicks:Number(r.metrics.clicks||0),purchases:purchaseIds.length?x.p:null,purchase_value:purchaseIds.length?x.pv:null,leads:leadIds.length?x.l:null,checkouts:null,conversion_value:Number(r.metrics.conversionsValue||0),conversions:Number(r.metrics.conversions||0),product:\"adaptibar\"==='cls'?product:null,updated_at:new Date().toISOString()};});\n// One atomic warehouse write per brand; empty valid source clears only refreshed dates.\nreturn [{json:{rows:JSON.stringify(data),start:$now.setZone('America/Chicago').minus({days:89}).toFormat('yyyy-MM-dd'),end:$now.setZone('America/Chicago').toFormat('yyyy-MM-dd'),source_rows:data.length}}];"
+      }
+    },
+    {
+      "id": "f4c53c46-c1d7-40c3-a6eb-ff34fb7f7633",
+      "name": "adaptibar upsert",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH incoming AS (SELECT * FROM jsonb_to_recordset($1::jsonb) AS x(date date,campaign_id text,campaign_name text,account_id text,currency text,timezone text,spend numeric,impressions bigint,clicks bigint,purchases numeric,purchase_value numeric,leads numeric,checkouts numeric,conversion_value numeric,conversions numeric,product text,updated_at timestamptz)),\nupserted AS (INSERT INTO public.barbri_adaptibar_google (date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at) SELECT date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at FROM incoming ON CONFLICT(campaign_id,date) DO UPDATE SET campaign_name=EXCLUDED.campaign_name, account_id=EXCLUDED.account_id, currency=EXCLUDED.currency, timezone=EXCLUDED.timezone, spend=EXCLUDED.spend, impressions=EXCLUDED.impressions, clicks=EXCLUDED.clicks, purchases=EXCLUDED.purchases, purchase_value=EXCLUDED.purchase_value, leads=EXCLUDED.leads, checkouts=EXCLUDED.checkouts, conversion_value=EXCLUDED.conversion_value, conversions=EXCLUDED.conversions, product=EXCLUDED.product, updated_at=EXCLUDED.updated_at RETURNING campaign_id,date),\nremoved AS (DELETE FROM public.barbri_adaptibar_google old WHERE old.account_id='7408201849' AND old.date BETWEEN $2::date AND $3::date AND NOT EXISTS (SELECT 1 FROM incoming i WHERE i.campaign_id=old.campaign_id AND i.date=old.date) RETURNING 1)\nINSERT INTO public.barbri_google_sync_runs(execution_id,brand,period_start,period_end,rows_upserted,stale_rows_removed) SELECT $4,'adaptibar',$2::date,$3::date,(SELECT count(*) FROM upserted),(SELECT count(*) FROM removed) ON CONFLICT(execution_id,brand) DO UPDATE SET completed_at=now() RETURNING *;",
+        "options": {
+          "queryReplacement": "={{ [$json.rows, $json.start, $json.end, $execution.id] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "rKcovog2xFgGE2Cm",
+          "name": "EIC Team Supabase Postgres 2026-08"
+        }
+      }
+    },
+    {
+      "id": "9af26c17-6a30-48e4-8bc5-51299b739772",
+      "name": "pe delivery",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://googleads.googleapis.com/v23/customers/3409635420/googleAds:searchStream",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "login-customer-id",
+              "value": "8174108318"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Refresh BARBRI OAuth').first().json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {query: `SELECT campaign.id, campaign.name, segments.date, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN '${$now.setZone(\"America/New_York\").minus({days:89}).toFormat('yyyy-MM-dd')}' AND '${$now.setZone(\"America/New_York\").toFormat('yyyy-MM-dd')}'`} }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fF1T1Uxr4PEv6z3I",
+          "name": "BARBRI Global | Google Ads developer header"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "9af4c808-8417-4074-b704-8401c025851c",
+      "name": "pe actions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://googleads.googleapis.com/v23/customers/3409635420/googleAds:searchStream",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "login-customer-id",
+              "value": "8174108318"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Refresh BARBRI OAuth').first().json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {query: `SELECT campaign.id, segments.date, segments.conversion_action, segments.conversion_action_name, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN '${$now.setZone(\"America/New_York\").minus({days:89}).toFormat('yyyy-MM-dd')}' AND '${$now.setZone(\"America/New_York\").toFormat('yyyy-MM-dd')}'`} }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fF1T1Uxr4PEv6z3I",
+          "name": "BARBRI Global | Google Ads developer header"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "66921039-31b4-4024-8b20-8ee7bbcc87a1",
+      "name": "pe normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "jsCode": "function rows(items){ const out=[];function visit(v){if(Array.isArray(v))v.forEach(visit);else if(v && Array.isArray(v.results))out.push(...v.results);else if(v && v.error)throw Error('Incomplete Google response');}items.forEach(i=>visit(i.json));return out;}\nconst actions=rows($input.all()); const map=new Map();\nconst purchaseIds=[\"7093373508\"]; const leadIds=[];\nfor(const r of actions){const key=r.campaign.id+'|'+r.segments.date;let v=map.get(key);if(!v){v={p:0,pv:0,l:0};map.set(key,v);}const id=r.segments.conversionAction.split('/').pop();if(purchaseIds.includes(id)){v.p+=Number(r.metrics.conversions||0);v.pv+=Number(r.metrics.conversionsValue||0);}if(leadIds.includes(id))v.l+=Number(r.metrics.conversions||0);}\nconst delivery=rows($('pe delivery').all());\nconst data=delivery.map(r=>{const x=map.get(r.campaign.id+'|'+r.segments.date)||{p:0,pv:0,l:0};const n=r.campaign.name;const product=/advanced[ _+-]*paralegal|(?:^|[-_])apl(?:[-_]|$)/i.test(n)?'Advanced Paralegal':/legal[ _+-]*nurse|(?:^|[-_])lnc(?:[-_]|$)/i.test(n)?'Legal Nurse':/paralegal|(?:^|[-_])pl(?:[-_]|$)/i.test(n)?'Paralegal':'Other';return {date:r.segments.date,campaign_id:r.campaign.id,campaign_name:n,account_id:'3409635420',currency:'USD',timezone:'America/New_York',spend:Number(r.metrics.costMicros||0)/1e6,impressions:Number(r.metrics.impressions||0),clicks:Number(r.metrics.clicks||0),purchases:purchaseIds.length?x.p:null,purchase_value:purchaseIds.length?x.pv:null,leads:leadIds.length?x.l:null,checkouts:null,conversion_value:Number(r.metrics.conversionsValue||0),conversions:Number(r.metrics.conversions||0),product:\"pe\"==='cls'?product:null,updated_at:new Date().toISOString()};});\n// One atomic warehouse write per brand; empty valid source clears only refreshed dates.\nreturn [{json:{rows:JSON.stringify(data),start:$now.setZone('America/New_York').minus({days:89}).toFormat('yyyy-MM-dd'),end:$now.setZone('America/New_York').toFormat('yyyy-MM-dd'),source_rows:data.length}}];"
+      }
+    },
+    {
+      "id": "9648aba1-f29a-4e41-bb14-5a01052da328",
+      "name": "pe upsert",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH incoming AS (SELECT * FROM jsonb_to_recordset($1::jsonb) AS x(date date,campaign_id text,campaign_name text,account_id text,currency text,timezone text,spend numeric,impressions bigint,clicks bigint,purchases numeric,purchase_value numeric,leads numeric,checkouts numeric,conversion_value numeric,conversions numeric,product text,updated_at timestamptz)),\nupserted AS (INSERT INTO public.barbri_pe_google (date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at) SELECT date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at FROM incoming ON CONFLICT(campaign_id,date) DO UPDATE SET campaign_name=EXCLUDED.campaign_name, account_id=EXCLUDED.account_id, currency=EXCLUDED.currency, timezone=EXCLUDED.timezone, spend=EXCLUDED.spend, impressions=EXCLUDED.impressions, clicks=EXCLUDED.clicks, purchases=EXCLUDED.purchases, purchase_value=EXCLUDED.purchase_value, leads=EXCLUDED.leads, checkouts=EXCLUDED.checkouts, conversion_value=EXCLUDED.conversion_value, conversions=EXCLUDED.conversions, product=EXCLUDED.product, updated_at=EXCLUDED.updated_at RETURNING campaign_id,date),\nremoved AS (DELETE FROM public.barbri_pe_google old WHERE old.account_id='3409635420' AND old.date BETWEEN $2::date AND $3::date AND NOT EXISTS (SELECT 1 FROM incoming i WHERE i.campaign_id=old.campaign_id AND i.date=old.date) RETURNING 1)\nINSERT INTO public.barbri_google_sync_runs(execution_id,brand,period_start,period_end,rows_upserted,stale_rows_removed) SELECT $4,'pe',$2::date,$3::date,(SELECT count(*) FROM upserted),(SELECT count(*) FROM removed) ON CONFLICT(execution_id,brand) DO UPDATE SET completed_at=now() RETURNING *;",
+        "options": {
+          "queryReplacement": "={{ [$json.rows, $json.start, $json.end, $execution.id] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "rKcovog2xFgGE2Cm",
+          "name": "EIC Team Supabase Postgres 2026-08"
+        }
+      }
+    },
+    {
+      "id": "5251f70a-71bd-4199-9e68-69622e2f5f3c",
+      "name": "cls delivery",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://googleads.googleapis.com/v23/customers/8058569892/googleAds:searchStream",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "login-customer-id",
+              "value": "8174108318"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Refresh BARBRI OAuth').first().json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {query: `SELECT campaign.id, campaign.name, segments.date, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN '${$now.setZone(\"America/Chicago\").minus({days:89}).toFormat('yyyy-MM-dd')}' AND '${$now.setZone(\"America/Chicago\").toFormat('yyyy-MM-dd')}'`} }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fF1T1Uxr4PEv6z3I",
+          "name": "BARBRI Global | Google Ads developer header"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "826ba3b1-6071-4e6c-99d4-3c33adfdd34d",
+      "name": "cls actions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://googleads.googleapis.com/v23/customers/8058569892/googleAds:searchStream",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "login-customer-id",
+              "value": "8174108318"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Refresh BARBRI OAuth').first().json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {query: `SELECT campaign.id, segments.date, segments.conversion_action, segments.conversion_action_name, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN '${$now.setZone(\"America/Chicago\").minus({days:89}).toFormat('yyyy-MM-dd')}' AND '${$now.setZone(\"America/Chicago\").toFormat('yyyy-MM-dd')}'`} }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fF1T1Uxr4PEv6z3I",
+          "name": "BARBRI Global | Google Ads developer header"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "04f3e930-9b27-4794-803e-e36da08fac25",
+      "name": "cls normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "jsCode": "function rows(items){ const out=[];function visit(v){if(Array.isArray(v))v.forEach(visit);else if(v && Array.isArray(v.results))out.push(...v.results);else if(v && v.error)throw Error('Incomplete Google response');}items.forEach(i=>visit(i.json));return out;}\nconst actions=rows($input.all()); const map=new Map();\nconst purchaseIds=[\"6545473137\"]; const leadIds=[\"6550465678\", \"575611888\"];\nfor(const r of actions){const key=r.campaign.id+'|'+r.segments.date;let v=map.get(key);if(!v){v={p:0,pv:0,l:0};map.set(key,v);}const id=r.segments.conversionAction.split('/').pop();if(purchaseIds.includes(id)){v.p+=Number(r.metrics.conversions||0);v.pv+=Number(r.metrics.conversionsValue||0);}if(leadIds.includes(id))v.l+=Number(r.metrics.conversions||0);}\nconst delivery=rows($('cls delivery').all());\nconst data=delivery.map(r=>{const x=map.get(r.campaign.id+'|'+r.segments.date)||{p:0,pv:0,l:0};const n=r.campaign.name;const product=/advanced[ _+-]*paralegal|(?:^|[-_])apl(?:[-_]|$)/i.test(n)?'Advanced Paralegal':/legal[ _+-]*nurse|(?:^|[-_])lnc(?:[-_]|$)/i.test(n)?'Legal Nurse':/paralegal|(?:^|[-_])pl(?:[-_]|$)/i.test(n)?'Paralegal':'Other';return {date:r.segments.date,campaign_id:r.campaign.id,campaign_name:n,account_id:'8058569892',currency:'USD',timezone:'America/Chicago',spend:Number(r.metrics.costMicros||0)/1e6,impressions:Number(r.metrics.impressions||0),clicks:Number(r.metrics.clicks||0),purchases:purchaseIds.length?x.p:null,purchase_value:purchaseIds.length?x.pv:null,leads:leadIds.length?x.l:null,checkouts:null,conversion_value:Number(r.metrics.conversionsValue||0),conversions:Number(r.metrics.conversions||0),product:\"cls\"==='cls'?product:null,updated_at:new Date().toISOString()};});\n// One atomic warehouse write per brand; empty valid source clears only refreshed dates.\nreturn [{json:{rows:JSON.stringify(data),start:$now.setZone('America/Chicago').minus({days:89}).toFormat('yyyy-MM-dd'),end:$now.setZone('America/Chicago').toFormat('yyyy-MM-dd'),source_rows:data.length}}];"
+      }
+    },
+    {
+      "id": "7cf46be2-8dfa-4ff8-a1dd-f9a18c39bc12",
+      "name": "cls upsert",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH incoming AS (SELECT * FROM jsonb_to_recordset($1::jsonb) AS x(date date,campaign_id text,campaign_name text,account_id text,currency text,timezone text,spend numeric,impressions bigint,clicks bigint,purchases numeric,purchase_value numeric,leads numeric,checkouts numeric,conversion_value numeric,conversions numeric,product text,updated_at timestamptz)),\nupserted AS (INSERT INTO public.barbri_cls_google (date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at) SELECT date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at FROM incoming ON CONFLICT(campaign_id,date) DO UPDATE SET campaign_name=EXCLUDED.campaign_name, account_id=EXCLUDED.account_id, currency=EXCLUDED.currency, timezone=EXCLUDED.timezone, spend=EXCLUDED.spend, impressions=EXCLUDED.impressions, clicks=EXCLUDED.clicks, purchases=EXCLUDED.purchases, purchase_value=EXCLUDED.purchase_value, leads=EXCLUDED.leads, checkouts=EXCLUDED.checkouts, conversion_value=EXCLUDED.conversion_value, conversions=EXCLUDED.conversions, product=EXCLUDED.product, updated_at=EXCLUDED.updated_at RETURNING campaign_id,date),\nremoved AS (DELETE FROM public.barbri_cls_google old WHERE old.account_id='8058569892' AND old.date BETWEEN $2::date AND $3::date AND NOT EXISTS (SELECT 1 FROM incoming i WHERE i.campaign_id=old.campaign_id AND i.date=old.date) RETURNING 1)\nINSERT INTO public.barbri_google_sync_runs(execution_id,brand,period_start,period_end,rows_upserted,stale_rows_removed) SELECT $4,'cls',$2::date,$3::date,(SELECT count(*) FROM upserted),(SELECT count(*) FROM removed) ON CONFLICT(execution_id,brand) DO UPDATE SET completed_at=now() RETURNING *;",
+        "options": {
+          "queryReplacement": "={{ [$json.rows, $json.start, $json.end, $execution.id] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "rKcovog2xFgGE2Cm",
+          "name": "EIC Team Supabase Postgres 2026-08"
+        }
+      }
+    },
+    {
+      "id": "44ec3cd3-36d3-4e5a-ae13-d45a78a1e543",
+      "name": "criticalpass delivery",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://googleads.googleapis.com/v23/customers/3221906311/googleAds:searchStream",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "login-customer-id",
+              "value": "8174108318"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Refresh BARBRI OAuth').first().json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {query: `SELECT campaign.id, campaign.name, segments.date, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN '${$now.setZone(\"America/Los_Angeles\").minus({days:89}).toFormat('yyyy-MM-dd')}' AND '${$now.setZone(\"America/Los_Angeles\").toFormat('yyyy-MM-dd')}'`} }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fF1T1Uxr4PEv6z3I",
+          "name": "BARBRI Global | Google Ads developer header"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "388d5d02-4206-468e-a210-d6951412ce26",
+      "name": "criticalpass actions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://googleads.googleapis.com/v23/customers/3221906311/googleAds:searchStream",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "login-customer-id",
+              "value": "8174108318"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Refresh BARBRI OAuth').first().json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {query: `SELECT campaign.id, segments.date, segments.conversion_action, segments.conversion_action_name, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN '${$now.setZone(\"America/Los_Angeles\").minus({days:89}).toFormat('yyyy-MM-dd')}' AND '${$now.setZone(\"America/Los_Angeles\").toFormat('yyyy-MM-dd')}'`} }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fF1T1Uxr4PEv6z3I",
+          "name": "BARBRI Global | Google Ads developer header"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "4527aba5-60a4-4cee-b2b9-4e589ae402b2",
+      "name": "criticalpass normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "jsCode": "function rows(items){ const out=[];function visit(v){if(Array.isArray(v))v.forEach(visit);else if(v && Array.isArray(v.results))out.push(...v.results);else if(v && v.error)throw Error('Incomplete Google response');}items.forEach(i=>visit(i.json));return out;}\nconst actions=rows($input.all()); const map=new Map();\nconst purchaseIds=[\"6533931021\"]; const leadIds=[];\nfor(const r of actions){const key=r.campaign.id+'|'+r.segments.date;let v=map.get(key);if(!v){v={p:0,pv:0,l:0};map.set(key,v);}const id=r.segments.conversionAction.split('/').pop();if(purchaseIds.includes(id)){v.p+=Number(r.metrics.conversions||0);v.pv+=Number(r.metrics.conversionsValue||0);}if(leadIds.includes(id))v.l+=Number(r.metrics.conversions||0);}\nconst delivery=rows($('criticalpass delivery').all());\nconst data=delivery.map(r=>{const x=map.get(r.campaign.id+'|'+r.segments.date)||{p:0,pv:0,l:0};const n=r.campaign.name;const product=/advanced[ _+-]*paralegal|(?:^|[-_])apl(?:[-_]|$)/i.test(n)?'Advanced Paralegal':/legal[ _+-]*nurse|(?:^|[-_])lnc(?:[-_]|$)/i.test(n)?'Legal Nurse':/paralegal|(?:^|[-_])pl(?:[-_]|$)/i.test(n)?'Paralegal':'Other';return {date:r.segments.date,campaign_id:r.campaign.id,campaign_name:n,account_id:'3221906311',currency:'USD',timezone:'America/Los_Angeles',spend:Number(r.metrics.costMicros||0)/1e6,impressions:Number(r.metrics.impressions||0),clicks:Number(r.metrics.clicks||0),purchases:purchaseIds.length?x.p:null,purchase_value:purchaseIds.length?x.pv:null,leads:leadIds.length?x.l:null,checkouts:null,conversion_value:Number(r.metrics.conversionsValue||0),conversions:Number(r.metrics.conversions||0),product:\"criticalpass\"==='cls'?product:null,updated_at:new Date().toISOString()};});\n// One atomic warehouse write per brand; empty valid source clears only refreshed dates.\nreturn [{json:{rows:JSON.stringify(data),start:$now.setZone('America/Los_Angeles').minus({days:89}).toFormat('yyyy-MM-dd'),end:$now.setZone('America/Los_Angeles').toFormat('yyyy-MM-dd'),source_rows:data.length}}];"
+      }
+    },
+    {
+      "id": "ddc9e247-e0f8-4c4c-bab4-47c6eae3a8dc",
+      "name": "criticalpass upsert",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH incoming AS (SELECT * FROM jsonb_to_recordset($1::jsonb) AS x(date date,campaign_id text,campaign_name text,account_id text,currency text,timezone text,spend numeric,impressions bigint,clicks bigint,purchases numeric,purchase_value numeric,leads numeric,checkouts numeric,conversion_value numeric,conversions numeric,product text,updated_at timestamptz)),\nupserted AS (INSERT INTO public.barbri_criticalpass_google (date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at) SELECT date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at FROM incoming ON CONFLICT(campaign_id,date) DO UPDATE SET campaign_name=EXCLUDED.campaign_name, account_id=EXCLUDED.account_id, currency=EXCLUDED.currency, timezone=EXCLUDED.timezone, spend=EXCLUDED.spend, impressions=EXCLUDED.impressions, clicks=EXCLUDED.clicks, purchases=EXCLUDED.purchases, purchase_value=EXCLUDED.purchase_value, leads=EXCLUDED.leads, checkouts=EXCLUDED.checkouts, conversion_value=EXCLUDED.conversion_value, conversions=EXCLUDED.conversions, product=EXCLUDED.product, updated_at=EXCLUDED.updated_at RETURNING campaign_id,date),\nremoved AS (DELETE FROM public.barbri_criticalpass_google old WHERE old.account_id='3221906311' AND old.date BETWEEN $2::date AND $3::date AND NOT EXISTS (SELECT 1 FROM incoming i WHERE i.campaign_id=old.campaign_id AND i.date=old.date) RETURNING 1)\nINSERT INTO public.barbri_google_sync_runs(execution_id,brand,period_start,period_end,rows_upserted,stale_rows_removed) SELECT $4,'criticalpass',$2::date,$3::date,(SELECT count(*) FROM upserted),(SELECT count(*) FROM removed) ON CONFLICT(execution_id,brand) DO UPDATE SET completed_at=now() RETURNING *;",
+        "options": {
+          "queryReplacement": "={{ [$json.rows, $json.start, $json.end, $execution.id] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "rKcovog2xFgGE2Cm",
+          "name": "EIC Team Supabase Postgres 2026-08"
+        }
+      }
+    },
+    {
+      "id": "581f2e7c-d305-4eed-a5ae-54b4e7063c97",
+      "name": "powerscore delivery",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://googleads.googleapis.com/v23/customers/7860414080/googleAds:searchStream",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "login-customer-id",
+              "value": "8174108318"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Refresh BARBRI OAuth').first().json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {query: `SELECT campaign.id, campaign.name, segments.date, metrics.cost_micros, metrics.impressions, metrics.clicks, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN '${$now.setZone(\"America/New_York\").minus({days:89}).toFormat('yyyy-MM-dd')}' AND '${$now.setZone(\"America/New_York\").toFormat('yyyy-MM-dd')}'`} }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fF1T1Uxr4PEv6z3I",
+          "name": "BARBRI Global | Google Ads developer header"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "833bd22b-b42c-4950-8ac2-a495681fdc8c",
+      "name": "powerscore actions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://googleads.googleapis.com/v23/customers/7860414080/googleAds:searchStream",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "login-customer-id",
+              "value": "8174108318"
+            },
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Refresh BARBRI OAuth').first().json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {query: `SELECT campaign.id, segments.date, segments.conversion_action, segments.conversion_action_name, metrics.conversions, metrics.conversions_value FROM campaign WHERE segments.date BETWEEN '${$now.setZone(\"America/New_York\").minus({days:89}).toFormat('yyyy-MM-dd')}' AND '${$now.setZone(\"America/New_York\").toFormat('yyyy-MM-dd')}'`} }}",
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fF1T1Uxr4PEv6z3I",
+          "name": "BARBRI Global | Google Ads developer header"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "72482590-4eaa-4e78-b27c-e05be0e0f43d",
+      "name": "powerscore normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "jsCode": "function rows(items){ const out=[];function visit(v){if(Array.isArray(v))v.forEach(visit);else if(v && Array.isArray(v.results))out.push(...v.results);else if(v && v.error)throw Error('Incomplete Google response');}items.forEach(i=>visit(i.json));return out;}\nconst actions=rows($input.all()); const map=new Map();\nconst purchaseIds=[\"6545470692\"]; const leadIds=[];\nfor(const r of actions){const key=r.campaign.id+'|'+r.segments.date;let v=map.get(key);if(!v){v={p:0,pv:0,l:0};map.set(key,v);}const id=r.segments.conversionAction.split('/').pop();if(purchaseIds.includes(id)){v.p+=Number(r.metrics.conversions||0);v.pv+=Number(r.metrics.conversionsValue||0);}if(leadIds.includes(id))v.l+=Number(r.metrics.conversions||0);}\nconst delivery=rows($('powerscore delivery').all());\nconst data=delivery.map(r=>{const x=map.get(r.campaign.id+'|'+r.segments.date)||{p:0,pv:0,l:0};const n=r.campaign.name;const product=/advanced[ _+-]*paralegal|(?:^|[-_])apl(?:[-_]|$)/i.test(n)?'Advanced Paralegal':/legal[ _+-]*nurse|(?:^|[-_])lnc(?:[-_]|$)/i.test(n)?'Legal Nurse':/paralegal|(?:^|[-_])pl(?:[-_]|$)/i.test(n)?'Paralegal':'Other';return {date:r.segments.date,campaign_id:r.campaign.id,campaign_name:n,account_id:'7860414080',currency:'USD',timezone:'America/New_York',spend:Number(r.metrics.costMicros||0)/1e6,impressions:Number(r.metrics.impressions||0),clicks:Number(r.metrics.clicks||0),purchases:purchaseIds.length?x.p:null,purchase_value:purchaseIds.length?x.pv:null,leads:leadIds.length?x.l:null,checkouts:null,conversion_value:Number(r.metrics.conversionsValue||0),conversions:Number(r.metrics.conversions||0),product:\"powerscore\"==='cls'?product:null,updated_at:new Date().toISOString()};});\n// One atomic warehouse write per brand; empty valid source clears only refreshed dates.\nreturn [{json:{rows:JSON.stringify(data),start:$now.setZone('America/New_York').minus({days:89}).toFormat('yyyy-MM-dd'),end:$now.setZone('America/New_York').toFormat('yyyy-MM-dd'),source_rows:data.length}}];"
+      }
+    },
+    {
+      "id": "3323a1d5-e851-4924-b3b9-f105d7681491",
+      "name": "powerscore upsert",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH incoming AS (SELECT * FROM jsonb_to_recordset($1::jsonb) AS x(date date,campaign_id text,campaign_name text,account_id text,currency text,timezone text,spend numeric,impressions bigint,clicks bigint,purchases numeric,purchase_value numeric,leads numeric,checkouts numeric,conversion_value numeric,conversions numeric,product text,updated_at timestamptz)),\nupserted AS (INSERT INTO public.barbri_powerscore_google (date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at) SELECT date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at FROM incoming ON CONFLICT(campaign_id,date) DO UPDATE SET campaign_name=EXCLUDED.campaign_name, account_id=EXCLUDED.account_id, currency=EXCLUDED.currency, timezone=EXCLUDED.timezone, spend=EXCLUDED.spend, impressions=EXCLUDED.impressions, clicks=EXCLUDED.clicks, purchases=EXCLUDED.purchases, purchase_value=EXCLUDED.purchase_value, leads=EXCLUDED.leads, checkouts=EXCLUDED.checkouts, conversion_value=EXCLUDED.conversion_value, conversions=EXCLUDED.conversions, product=EXCLUDED.product, updated_at=EXCLUDED.updated_at RETURNING campaign_id,date),\nremoved AS (DELETE FROM public.barbri_powerscore_google old WHERE old.account_id='7860414080' AND old.date BETWEEN $2::date AND $3::date AND NOT EXISTS (SELECT 1 FROM incoming i WHERE i.campaign_id=old.campaign_id AND i.date=old.date) RETURNING 1)\nINSERT INTO public.barbri_google_sync_runs(execution_id,brand,period_start,period_end,rows_upserted,stale_rows_removed) SELECT $4,'powerscore',$2::date,$3::date,(SELECT count(*) FROM upserted),(SELECT count(*) FROM removed) ON CONFLICT(execution_id,brand) DO UPDATE SET completed_at=now() RETURNING *;",
+        "options": {
+          "queryReplacement": "={{ [$json.rows, $json.start, $json.end, $execution.id] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "rKcovog2xFgGE2Cm",
+          "name": "EIC Team Supabase Postgres 2026-08"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 3 hours": {
+      "main": [
+        [
+          {
+            "node": "Refresh BARBRI OAuth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual backfill": {
+      "main": [
+        [
+          {
+            "node": "Refresh BARBRI OAuth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refresh BARBRI OAuth": {
+      "main": [
+        [
+          {
+            "node": "barreview delivery",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "adaptibar delivery",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "pe delivery",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "cls delivery",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "criticalpass delivery",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "powerscore delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "barreview delivery": {
+      "main": [
+        [
+          {
+            "node": "barreview actions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "barreview actions": {
+      "main": [
+        [
+          {
+            "node": "barreview normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "barreview normalize": {
+      "main": [
+        [
+          {
+            "node": "barreview upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "adaptibar delivery": {
+      "main": [
+        [
+          {
+            "node": "adaptibar actions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "adaptibar actions": {
+      "main": [
+        [
+          {
+            "node": "adaptibar normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "adaptibar normalize": {
+      "main": [
+        [
+          {
+            "node": "adaptibar upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pe delivery": {
+      "main": [
+        [
+          {
+            "node": "pe actions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pe actions": {
+      "main": [
+        [
+          {
+            "node": "pe normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pe normalize": {
+      "main": [
+        [
+          {
+            "node": "pe upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cls delivery": {
+      "main": [
+        [
+          {
+            "node": "cls actions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cls actions": {
+      "main": [
+        [
+          {
+            "node": "cls normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cls normalize": {
+      "main": [
+        [
+          {
+            "node": "cls upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "criticalpass delivery": {
+      "main": [
+        [
+          {
+            "node": "criticalpass actions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "criticalpass actions": {
+      "main": [
+        [
+          {
+            "node": "criticalpass normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "criticalpass normalize": {
+      "main": [
+        [
+          {
+            "node": "criticalpass upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "powerscore delivery": {
+      "main": [
+        [
+          {
+            "node": "powerscore actions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "powerscore actions": {
+      "main": [
+        [
+          {
+            "node": "powerscore normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "powerscore normalize": {
+      "main": [
+        [
+          {
+            "node": "powerscore upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Chicago",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none"
+  }
+}

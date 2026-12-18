@@ -29,6 +29,7 @@ import {
 import { cn } from '@/lib/utils';
 import { createClient } from '@/utils/supabase/client';
 import ChatPanel from '@/components/ChatPanel';
+import { BRANDS } from '@/services/barbri-brand-core';
 import TenantWordmark from '@/components/TenantWordmark';
 import {
   HOME_PATH,
@@ -255,6 +256,12 @@ const CLIENTS = [
       { name: 'Meta Traffic', href: '/dashboard/kang', icon: BarChart2 },
     ],
   },
+  ...BRANDS.map(brand => ({
+    id: brand.id,
+    name: brand.name,
+    defaultHref: `/dashboard/${brand.id}`,
+    links: [{ name: 'Performance', href: `/dashboard/${brand.id}`, icon: BarChart2 }],
+  })),
 ] as const;
 
 type ClientId = (typeof CLIENTS)[number]['id'];
@@ -263,6 +270,8 @@ type DashboardContext = ClientId;
 const HIDDEN_REPORTING_DROPDOWN_CLIENT_IDS: ReadonlySet<ClientId> = new Set<ClientId>(['turfli', 'liferep']);
 
 function detectClientFromPath(pathname: string): DashboardContext | null {
+  const barbriBrand = BRANDS.find(brand => pathname === `/dashboard/${brand.id}` || pathname.startsWith(`/dashboard/${brand.id}/`));
+  if (barbriBrand) return barbriBrand.id;
   if (pathname === '/dashboard/kang' || pathname.startsWith('/dashboard/kang/')) return 'kang';
   if (pathname.startsWith('/dashboard/spartaco')) return 'spartaco';
   if (pathname.startsWith('/dashboard/nsi')) return 'nsi';

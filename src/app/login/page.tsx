@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, ShieldCheck, AlertCircle } from 'lucide-react';
 import { createClient } from '@/utils/supabase/client';
 import { getDeploymentTenant, isClientAllowedForTenant } from '@/lib/tenant';
+import { BRANDS } from '@/services/barbri-brand-core';
 import TenantWordmark, { tenantAuthBackgroundStyle } from '@/components/TenantWordmark';
 
 const tenant = getDeploymentTenant();
@@ -16,6 +17,7 @@ type Profile = {
 };
 
 const CLIENT_DEFAULTS: Record<string, string> = {
+  ...Object.fromEntries(BRANDS.map(brand => [brand.id, `/dashboard/${brand.id}`])),
   kang: '/dashboard/kang',
   spartaco: '/dashboard/spartaco/leads',
   nsi: '/dashboard/nsi',

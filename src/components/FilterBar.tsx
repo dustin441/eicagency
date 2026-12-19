@@ -4,6 +4,7 @@ import React, { Suspense, useState, useCallback, useEffect, useRef, useMemo } fr
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { Calendar, ChevronDown, SlidersHorizontal, Check, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { resolveEffectiveFilterDates, type EffectiveFilterDates } from '@/lib/filterbar-effective-dates';
 import { positionViewportPopover, type ViewportPopoverPosition } from '@/lib/popover-position';
 import {
   computeCompDates,
@@ -347,6 +348,8 @@ function DateInput({ label, value, onChange }: { label: string; value: string; o
 type CompareMode = 'prev_period' | 'prev_year' | 'custom';
 
 export interface FilterBarProps {
+  /** Opt-in effective server window; existing consumers retain their rolling defaults. */
+  effectiveFilters?: EffectiveFilterDates;
   showFocus?: boolean;
   showChannel?: boolean;
   showCompare?: boolean;
@@ -370,6 +373,7 @@ function FilterBarInner({
   showChannel = true,
   showCompare = true,
   channelOptions,
+  effectiveFilters,
   sourceMediumOptions = [],
   selectedSourceMedium = 'all',
   productOptions = [],
@@ -379,29 +383,32 @@ function FilterBarInner({
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [start, setStart] = useState(searchParams.get('start') ?? getPresetDates('last30')!.start);
-  const [end, setEnd]     = useState(searchParams.get('end')   ?? getPresetDates('last30')!.end);
+  const effective = resolveEffectiveFilterDates(searchParams, effectiveFilters, getPresetDates('last30')!);
+  const [start, setStart] = useState(effective.start);
+  const [end, setEnd] = useState(effective.end);
   const [compareMode, setCompareMode] = useState<CompareMode>(
     (searchParams.get('compare') as CompareMode | null) ?? 'prev_period'
   );
-  const [customCompStart, setCustomCompStart] = useState(searchParams.get('comp_start') ?? '');
-  const [customCompEnd,   setCustomCompEnd]   = useState(searchParams.get('comp_end')   ?? '');
-  const [channel, setChannel] = useState(searchParams.get('channel') ?? 'all');
+  const [customCompStart, setCustomCompStart] = useState(effective.comp_start);
+  const [customCompEnd,   setCustomCompEnd]   = useState(effective.comp_end);
+  const [channel, setChannel] = useState(effective.channel);
   const [focus,   setFocus]   = useState(searchParams.get('focus')   ?? 'all');
   const [product, setProduct] = useState(searchParams.get('product') ?? 'all');
 
   useEffect(() => {
-    const defaults = getPresetDates('last30')!;
-    setStart(searchParams.get('start') ?? defaults.start);
-    setEnd(searchParams.get('end')     ?? defaults.end);
+    const defaults = resolveEffectiveFilterDates(searchParams, effectiveFilters, getPresetDates('last30')!);
+    // Draft controls must mirror URL navigation and the server-resolved account-local window.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setStart(defaults.start);
+    setEnd(defaults.end);
     setCompareMode((searchParams.get('compare') as CompareMode | null) ?? 'prev_period');
-    setCustomCompStart(searchParams.get('comp_start') ?? '');
-    setCustomCompEnd(searchParams.get('comp_end')     ?? '');
-    setChannel(searchParams.get('channel') ?? 'all');
+    setCustomCompStart(defaults.comp_start);
+    setCustomCompEnd(defaults.comp_end);
+    setChannel(defaults.channel);
     setFocus(searchParams.get('focus')     ?? 'all');
     setProduct(searchParams.get('product') ?? 'all');
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams.toString()]);
+  }, [searchParams.toString(), effectiveFilters?.start, effectiveFilters?.end, effectiveFilters?.comp_start, effectiveFilters?.comp_end, effectiveFilters?.channel]);
 
   const buildParams = useCallback(
     (overrides: Partial<{
@@ -418,7 +425,8 @@ function FilterBarInner({
       const fo  = overrides.focus           ?? focus;
       const pr  = overrides.product         ?? product;
 
-      const comp = cm === 'custom'
+      const preserveEffective = effectiveFilters && overrides.start === undefined && overrides.end === undefined && overrides.compareMode === undefined;
+      const comp = cm === 'custom' || preserveEffective
         ? { compStart: ccs, compEnd: cce }
         : computeCompDates(s, e, cm);
 
@@ -433,7 +441,7 @@ function FilterBarInner({
       params.set('compare', cm);
       return params;
     },
-    [start, end, compareMode, customCompStart, customCompEnd, channel, focus, product, productOptions.length, searchParams]
+    [start, end, compareMode, customCompStart, customCompEnd, channel, focus, product, productOptions.length, searchParams, effectiveFilters]
   );
 
   const apply = useCallback((overrides = {}) => {
@@ -461,7 +469,7 @@ function FilterBarInner({
     if (v !== 'custom') apply({ compareMode: v });
   };
 
-  const resolvedComp = compareMode === 'custom'
+  const resolvedComp = compareMode === 'custom' || effectiveFilters
     ? { compStart: customCompStart, compEnd: customCompEnd }
     : computeCompDates(start, end, compareMode);
 
@@ -561,7 +569,7 @@ function FilterBarInner({
       </div>
 
       {/* Comparison label */}
-      {showCompare && compareMode !== 'custom' && resolvedComp.compStart && (
+      {showCompare && (compareMode !== 'custom' || effectiveFilters) && resolvedComp.compStart && (
         <p className="mt-2 ml-1 text-xs text-gray-400">
           Comparing{' '}
           <span className="font-semibold text-gray-500">{fmtDate(start)} – {fmtDate(end)}</span>

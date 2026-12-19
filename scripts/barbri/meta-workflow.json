@@ -1,0 +1,889 @@
+{
+  "name": "BARBRI Family - Meta campaign daily to Supabase - 3h",
+  "nodes": [
+    {
+      "id": "68db327a-af00-4393-9f29-1d36dfff027a",
+      "name": "Every 3 hours",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 0 */3 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3f9da7d9-b31f-4e06-a16f-263cfa801fe2",
+      "name": "barreview account",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://graph.facebook.com/v25.0/act_108150949382209",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,name,currency,timezone_name"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "qVIxwtLD1Kt1tvjA",
+          "name": "EIC Facebook Data Puller API Token"
+        }
+      }
+    },
+    {
+      "id": "a1bb0e55-eec1-4750-b9a2-f0a8ab619a7f",
+      "name": "barreview campaign daily",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://graph.facebook.com/v25.0/act_108150949382209/insights",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "date_start,campaign_id,campaign_name,account_id,spend,impressions,clicks,actions,action_values"
+            },
+            {
+              "name": "level",
+              "value": "campaign"
+            },
+            {
+              "name": "time_increment",
+              "value": "1"
+            },
+            {
+              "name": "time_range",
+              "value": "={{ JSON.stringify({since: $now.setZone($(\"barreview account\").first().json.timezone_name).minus({days:90}).toFormat(\"yyyy-MM-dd\"),until: $now.setZone($(\"barreview account\").first().json.timezone_name).minus({days:1}).toFormat(\"yyyy-MM-dd\")}) }}"
+            },
+            {
+              "name": "limit",
+              "value": "500"
+            },
+            {
+              "name": "action_report_time",
+              "value": "impression"
+            },
+            {
+              "name": "use_unified_attribution_setting",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 180000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "after",
+                    "value": "={{ $response.body.paging?.cursors?.after || \"\" }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.paging?.next }}",
+              "requestInterval": 300
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "qVIxwtLD1Kt1tvjA",
+          "name": "EIC Facebook Data Puller API Token"
+        }
+      }
+    },
+    {
+      "id": "b1df7848-9be3-4ba7-85bf-ad5a981278da",
+      "name": "barreview normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "jsCode": "\nconst account=$('barreview account').first().json;\nconst events={'6989147227849':'onsite_conversion.lead_grouped'};\nconst pages=$input.all();const raw=pages.flatMap(i=>i.json.data||[]);\nif(pages.some(i=>!Array.isArray(i.json.data)))throw new Error('Malformed Meta insights response');\nconst exact=(arr,key)=>Number((arr||[]).find(v=>v.action_type===key)?.value||0);\nconst seen=new Set();\nconst rows=raw.map(r=>{\n const key=r.campaign_id+'|'+r.date_start;\n if(seen.has(key))throw new Error('Duplicate source campaign/date '+key);seen.add(key);\n const purchase=exact(r.actions,'offsite_conversion.fb_pixel_purchase');\n const revenue=exact(r.action_values,'offsite_conversion.fb_pixel_purchase');\n const leadKey=events[r.campaign_id]||null;\n const leadKeys=leadKey?[...new Set([leadKey,...((('barreview'==='cls' && r.campaign_id==='23851249219100447') || ('barreview'==='barreview' && r.campaign_id==='6989147227849'))?['offsite_conversion.fb_pixel_lead']:[])])]:[];\n const leads=leadKey?leadKeys.reduce((sum,key)=>sum+exact(r.actions,key),0):null;\n const n=r.campaign_name.toLowerCase().replace(/[-_]+/g,' ');\n const product=n.includes('advanced paralegal')?'Advanced Paralegal':n.includes('paralegal')?'Paralegal':n.includes('legal nurse')?'Legal Nurse':'Other';\n return {date:r.date_start,campaign_id:r.campaign_id,campaign_name:r.campaign_name,account_id:r.account_id,currency:account.currency,timezone:account.timezone_name,spend:Number(r.spend||0),impressions:Number(r.impressions||0),clicks:Number(r.clicks||0),purchases:purchase,purchase_value:revenue,leads,checkouts:exact(r.actions,'offsite_conversion.fb_pixel_initiate_checkout'),conversion_value:revenue,conversions:purchase,product,updated_at:new Date().toISOString()};\n});\nreturn [{json:{brand:'barreview',pages:pages.length,source_rows:raw.length,rows}}];\n"
+      }
+    },
+    {
+      "id": "7b586e5d-3ba5-4a80-9558-59ac4b64eea9",
+      "name": "barreview upsert",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1040,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH written AS (INSERT INTO public.barbri_barreview_meta (date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at) SELECT date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at FROM jsonb_populate_recordset(null::public.barbri_barreview_meta, $1::jsonb) ON CONFLICT (campaign_id,date) DO UPDATE SET campaign_name=EXCLUDED.campaign_name,account_id=EXCLUDED.account_id,currency=EXCLUDED.currency,timezone=EXCLUDED.timezone,spend=EXCLUDED.spend,impressions=EXCLUDED.impressions,clicks=EXCLUDED.clicks,purchases=EXCLUDED.purchases,purchase_value=EXCLUDED.purchase_value,leads=EXCLUDED.leads,checkouts=EXCLUDED.checkouts,conversion_value=EXCLUDED.conversion_value,conversions=EXCLUDED.conversions,product=EXCLUDED.product,updated_at=EXCLUDED.updated_at RETURNING campaign_id,date) SELECT count(*)::int AS upserted FROM written;",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.rows)] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "rKcovog2xFgGE2Cm",
+          "name": "EIC Team Supabase Postgres 2026-08"
+        }
+      }
+    },
+    {
+      "id": "efe31ac5-2491-435f-bf90-78c906f90fbb",
+      "name": "pe account",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "position": [
+        1300,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://graph.facebook.com/v25.0/act_1221989119242143",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,name,currency,timezone_name"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "qVIxwtLD1Kt1tvjA",
+          "name": "EIC Facebook Data Puller API Token"
+        }
+      }
+    },
+    {
+      "id": "9a569dca-6d50-4f22-a1ad-f802caf353a6",
+      "name": "pe campaign daily",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "position": [
+        0,
+        220
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://graph.facebook.com/v25.0/act_1221989119242143/insights",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "date_start,campaign_id,campaign_name,account_id,spend,impressions,clicks,actions,action_values"
+            },
+            {
+              "name": "level",
+              "value": "campaign"
+            },
+            {
+              "name": "time_increment",
+              "value": "1"
+            },
+            {
+              "name": "time_range",
+              "value": "={{ JSON.stringify({since: $now.setZone($(\"pe account\").first().json.timezone_name).minus({days:90}).toFormat(\"yyyy-MM-dd\"),until: $now.setZone($(\"pe account\").first().json.timezone_name).minus({days:1}).toFormat(\"yyyy-MM-dd\")}) }}"
+            },
+            {
+              "name": "limit",
+              "value": "500"
+            },
+            {
+              "name": "action_report_time",
+              "value": "impression"
+            },
+            {
+              "name": "use_unified_attribution_setting",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 180000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "after",
+                    "value": "={{ $response.body.paging?.cursors?.after || \"\" }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.paging?.next }}",
+              "requestInterval": 300
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "qVIxwtLD1Kt1tvjA",
+          "name": "EIC Facebook Data Puller API Token"
+        }
+      }
+    },
+    {
+      "id": "c25ae1c6-9dca-4021-9570-dd81c41bcf21",
+      "name": "pe normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        220
+      ],
+      "parameters": {
+        "jsCode": "\nconst account=$('pe account').first().json;\nconst events={};\nconst pages=$input.all();const raw=pages.flatMap(i=>i.json.data||[]);\nif(pages.some(i=>!Array.isArray(i.json.data)))throw new Error('Malformed Meta insights response');\nconst exact=(arr,key)=>Number((arr||[]).find(v=>v.action_type===key)?.value||0);\nconst seen=new Set();\nconst rows=raw.map(r=>{\n const key=r.campaign_id+'|'+r.date_start;\n if(seen.has(key))throw new Error('Duplicate source campaign/date '+key);seen.add(key);\n const purchase=exact(r.actions,'offsite_conversion.fb_pixel_purchase');\n const revenue=exact(r.action_values,'offsite_conversion.fb_pixel_purchase');\n const leadKey=events[r.campaign_id]||null;\n const leads=leadKey?exact(r.actions,leadKey):null;\n const n=r.campaign_name.toLowerCase().replace(/[-_]+/g,' ');\n const product=n.includes('advanced paralegal')?'Advanced Paralegal':n.includes('paralegal')?'Paralegal':n.includes('legal nurse')?'Legal Nurse':'Other';\n return {date:r.date_start,campaign_id:r.campaign_id,campaign_name:r.campaign_name,account_id:r.account_id,currency:account.currency,timezone:account.timezone_name,spend:Number(r.spend||0),impressions:Number(r.impressions||0),clicks:Number(r.clicks||0),purchases:purchase,purchase_value:revenue,leads,checkouts:exact(r.actions,'offsite_conversion.fb_pixel_initiate_checkout'),conversion_value:revenue,conversions:leadKey?leads:purchase,product,updated_at:new Date().toISOString()};\n});\nreturn [{json:{brand:'pe',pages:pages.length,source_rows:raw.length,rows}}];\n"
+      }
+    },
+    {
+      "id": "41fd0e67-fd2e-4d79-84cd-8ba16f4e4c26",
+      "name": "pe upsert",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        520,
+        220
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH written AS (INSERT INTO public.barbri_pe_meta (date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at) SELECT date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at FROM jsonb_populate_recordset(null::public.barbri_pe_meta, $1::jsonb) ON CONFLICT (campaign_id,date) DO UPDATE SET campaign_name=EXCLUDED.campaign_name,account_id=EXCLUDED.account_id,currency=EXCLUDED.currency,timezone=EXCLUDED.timezone,spend=EXCLUDED.spend,impressions=EXCLUDED.impressions,clicks=EXCLUDED.clicks,purchases=EXCLUDED.purchases,purchase_value=EXCLUDED.purchase_value,leads=EXCLUDED.leads,checkouts=EXCLUDED.checkouts,conversion_value=EXCLUDED.conversion_value,conversions=EXCLUDED.conversions,product=EXCLUDED.product,updated_at=EXCLUDED.updated_at RETURNING campaign_id,date) SELECT count(*)::int AS upserted FROM written;",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.rows)] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "rKcovog2xFgGE2Cm",
+          "name": "EIC Team Supabase Postgres 2026-08"
+        }
+      }
+    },
+    {
+      "id": "7997553d-b6b3-443e-b891-43551700f674",
+      "name": "cls account",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "position": [
+        780,
+        220
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://graph.facebook.com/v25.0/act_368377843842670",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,name,currency,timezone_name"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "qVIxwtLD1Kt1tvjA",
+          "name": "EIC Facebook Data Puller API Token"
+        }
+      }
+    },
+    {
+      "id": "54dd7fe9-6af3-4143-aa66-e61806c528f5",
+      "name": "CLS adset events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "position": [
+        1040,
+        220
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://graph.facebook.com/v25.0/act_368377843842670/adsets",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,campaign_id,effective_status,optimization_goal,promoted_object,destination_type,updated_time"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 180000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "after",
+                    "value": "={{ $response.body.paging?.cursors?.after || \"\" }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.paging?.next }}",
+              "requestInterval": 300
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "qVIxwtLD1Kt1tvjA",
+          "name": "EIC Facebook Data Puller API Token"
+        }
+      }
+    },
+    {
+      "id": "7d1df90d-0e35-480c-8bc2-3a3a8baecc93",
+      "name": "Resolve CLS exact events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        220
+      ],
+      "parameters": {
+        "jsCode": "\nconst sets=$input.all().flatMap(i=>i.json.data||[]);const groups={};\nfor(const s of sets)(groups[s.campaign_id]??=[]).push(s);\nconst events={};\nfor(const [cid,all] of Object.entries(groups)){\n const active=all.filter(s=>s.effective_status==='ACTIVE');\n const chosen=active.length?active:[...all].sort((a,b)=>(b.updated_time||'').localeCompare(a.updated_time||'' )).slice(0,1);\n const keys=chosen.map(s=>{\n  const p=s.promoted_object||{};\n  if(p.page_id && ['LEAD_GENERATION','QUALITY_LEAD'].includes(s.optimization_goal)) return 'onsite_conversion.lead_grouped';\n  if(p.custom_conversion_id && p.custom_event_type==='LEAD') return 'offsite_conversion.custom.'+p.custom_conversion_id;\n  if(p.custom_event_type==='LEAD')return 'offsite_conversion.fb_pixel_lead';\n  return null;\n });\n const unique=[...new Set(keys)];\n if(unique.length>1)throw new Error('Conflicting active CLS lead events: '+cid);\n events[cid]=unique[0];\n}\nreturn [{json:{events,adsets:sets.length}}];\n"
+      }
+    },
+    {
+      "id": "6dc53c1a-3ab1-4f96-bf12-dca38c64a64c",
+      "name": "cls campaign daily",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "position": [
+        0,
+        440
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://graph.facebook.com/v25.0/act_368377843842670/insights",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "date_start,campaign_id,campaign_name,account_id,spend,impressions,clicks,actions,action_values"
+            },
+            {
+              "name": "level",
+              "value": "campaign"
+            },
+            {
+              "name": "time_increment",
+              "value": "1"
+            },
+            {
+              "name": "time_range",
+              "value": "={{ JSON.stringify({since: $now.setZone($(\"cls account\").first().json.timezone_name).minus({days:90}).toFormat(\"yyyy-MM-dd\"),until: $now.setZone($(\"cls account\").first().json.timezone_name).minus({days:1}).toFormat(\"yyyy-MM-dd\")}) }}"
+            },
+            {
+              "name": "limit",
+              "value": "500"
+            },
+            {
+              "name": "action_report_time",
+              "value": "impression"
+            },
+            {
+              "name": "use_unified_attribution_setting",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 180000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "after",
+                    "value": "={{ $response.body.paging?.cursors?.after || \"\" }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.paging?.next }}",
+              "requestInterval": 300
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "qVIxwtLD1Kt1tvjA",
+          "name": "EIC Facebook Data Puller API Token"
+        }
+      }
+    },
+    {
+      "id": "3af75fe9-abf9-458d-b6f2-9d16401b8b86",
+      "name": "cls normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        440
+      ],
+      "parameters": {
+        "jsCode": "\nconst account=$('cls account').first().json;\nconst events=$(\"Resolve CLS exact events\").first().json.events;\nconst pages=$input.all();const raw=pages.flatMap(i=>i.json.data||[]);\nif(pages.some(i=>!Array.isArray(i.json.data)))throw new Error('Malformed Meta insights response');\nconst exact=(arr,key)=>Number((arr||[]).find(v=>v.action_type===key)?.value||0);\nconst seen=new Set();\nconst rows=raw.map(r=>{\n const key=r.campaign_id+'|'+r.date_start;\n if(seen.has(key))throw new Error('Duplicate source campaign/date '+key);seen.add(key);\n const purchase=exact(r.actions,'offsite_conversion.fb_pixel_purchase');\n const revenue=exact(r.action_values,'offsite_conversion.fb_pixel_purchase');\n const leadKey=events[r.campaign_id]||null;\n const leadKeys=leadKey?[...new Set([leadKey,...((('cls'==='cls' && r.campaign_id==='23851249219100447') || ('cls'==='barreview' && r.campaign_id==='6989147227849'))?['offsite_conversion.fb_pixel_lead']:[])])]:[];\n const leads=leadKey?leadKeys.reduce((sum,key)=>sum+exact(r.actions,key),0):null;\n const n=r.campaign_name.toLowerCase().replace(/[-_]+/g,' ');\n const product=n.includes('advanced paralegal')?'Advanced Paralegal':n.includes('paralegal')?'Paralegal':n.includes('legal nurse')?'Legal Nurse':'Other';\n return {date:r.date_start,campaign_id:r.campaign_id,campaign_name:r.campaign_name,account_id:r.account_id,currency:account.currency,timezone:account.timezone_name,spend:Number(r.spend||0),impressions:Number(r.impressions||0),clicks:Number(r.clicks||0),purchases:purchase,purchase_value:revenue,leads,checkouts:exact(r.actions,'offsite_conversion.fb_pixel_initiate_checkout'),conversion_value:revenue,conversions:leadKey?leads:purchase,product,updated_at:new Date().toISOString()};\n});\nreturn [{json:{brand:'cls',pages:pages.length,source_rows:raw.length,rows}}];\n"
+      }
+    },
+    {
+      "id": "46612e57-5d52-447d-9bf3-ada405e9bd04",
+      "name": "cls upsert",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        520,
+        440
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH written AS (INSERT INTO public.barbri_cls_meta (date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at) SELECT date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at FROM jsonb_populate_recordset(null::public.barbri_cls_meta, $1::jsonb) ON CONFLICT (campaign_id,date) DO UPDATE SET campaign_name=EXCLUDED.campaign_name,account_id=EXCLUDED.account_id,currency=EXCLUDED.currency,timezone=EXCLUDED.timezone,spend=EXCLUDED.spend,impressions=EXCLUDED.impressions,clicks=EXCLUDED.clicks,purchases=EXCLUDED.purchases,purchase_value=EXCLUDED.purchase_value,leads=EXCLUDED.leads,checkouts=EXCLUDED.checkouts,conversion_value=EXCLUDED.conversion_value,conversions=EXCLUDED.conversions,product=EXCLUDED.product,updated_at=EXCLUDED.updated_at RETURNING campaign_id,date) SELECT count(*)::int AS upserted FROM written;",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.rows)] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "rKcovog2xFgGE2Cm",
+          "name": "EIC Team Supabase Postgres 2026-08"
+        }
+      }
+    },
+    {
+      "id": "7f21aeeb-d596-4b68-b1d6-fdfe668bd382",
+      "name": "powerscore account",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "position": [
+        780,
+        440
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://graph.facebook.com/v25.0/act_494393934484345",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,name,currency,timezone_name"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 180000
+        }
+      },
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "qVIxwtLD1Kt1tvjA",
+          "name": "EIC Facebook Data Puller API Token"
+        }
+      }
+    },
+    {
+      "id": "381a1602-a94d-43ce-b2fa-2f82cc3bb80d",
+      "name": "powerscore campaign daily",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "position": [
+        1040,
+        440
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://graph.facebook.com/v25.0/act_494393934484345/insights",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "date_start,campaign_id,campaign_name,account_id,spend,impressions,clicks,actions,action_values"
+            },
+            {
+              "name": "level",
+              "value": "campaign"
+            },
+            {
+              "name": "time_increment",
+              "value": "1"
+            },
+            {
+              "name": "time_range",
+              "value": "={{ JSON.stringify({since: $now.setZone($(\"powerscore account\").first().json.timezone_name).minus({days:90}).toFormat(\"yyyy-MM-dd\"),until: $now.setZone($(\"powerscore account\").first().json.timezone_name).minus({days:1}).toFormat(\"yyyy-MM-dd\")}) }}"
+            },
+            {
+              "name": "limit",
+              "value": "500"
+            },
+            {
+              "name": "action_report_time",
+              "value": "impression"
+            },
+            {
+              "name": "use_unified_attribution_setting",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 180000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "after",
+                    "value": "={{ $response.body.paging?.cursors?.after || \"\" }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.paging?.next }}",
+              "requestInterval": 300
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "qVIxwtLD1Kt1tvjA",
+          "name": "EIC Facebook Data Puller API Token"
+        }
+      }
+    },
+    {
+      "id": "e9985e26-6e1f-4a27-97c7-70f7e56a8335",
+      "name": "powerscore normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        440
+      ],
+      "parameters": {
+        "jsCode": "\nconst account=$('powerscore account').first().json;\nconst events={};\nconst pages=$input.all();const raw=pages.flatMap(i=>i.json.data||[]);\nif(pages.some(i=>!Array.isArray(i.json.data)))throw new Error('Malformed Meta insights response');\nconst exact=(arr,key)=>Number((arr||[]).find(v=>v.action_type===key)?.value||0);\nconst seen=new Set();\nconst rows=raw.map(r=>{\n const key=r.campaign_id+'|'+r.date_start;\n if(seen.has(key))throw new Error('Duplicate source campaign/date '+key);seen.add(key);\n const purchase=exact(r.actions,'offsite_conversion.fb_pixel_purchase');\n const revenue=exact(r.action_values,'offsite_conversion.fb_pixel_purchase');\n const leadKey=events[r.campaign_id]||null;\n const leads=leadKey?exact(r.actions,leadKey):null;\n const n=r.campaign_name.toLowerCase().replace(/[-_]+/g,' ');\n const product=n.includes('advanced paralegal')?'Advanced Paralegal':n.includes('paralegal')?'Paralegal':n.includes('legal nurse')?'Legal Nurse':'Other';\n return {date:r.date_start,campaign_id:r.campaign_id,campaign_name:r.campaign_name,account_id:r.account_id,currency:account.currency,timezone:account.timezone_name,spend:Number(r.spend||0),impressions:Number(r.impressions||0),clicks:Number(r.clicks||0),purchases:purchase,purchase_value:revenue,leads,checkouts:exact(r.actions,'offsite_conversion.fb_pixel_initiate_checkout'),conversion_value:revenue,conversions:leadKey?leads:purchase,product,updated_at:new Date().toISOString()};\n});\nreturn [{json:{brand:'powerscore',pages:pages.length,source_rows:raw.length,rows}}];\n"
+      }
+    },
+    {
+      "id": "793144d5-4004-4772-a74f-c7c566ca8792",
+      "name": "powerscore upsert",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        660
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH written AS (INSERT INTO public.barbri_powerscore_meta (date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at) SELECT date,campaign_id,campaign_name,account_id,currency,timezone,spend,impressions,clicks,purchases,purchase_value,leads,checkouts,conversion_value,conversions,product,updated_at FROM jsonb_populate_recordset(null::public.barbri_powerscore_meta, $1::jsonb) ON CONFLICT (campaign_id,date) DO UPDATE SET campaign_name=EXCLUDED.campaign_name,account_id=EXCLUDED.account_id,currency=EXCLUDED.currency,timezone=EXCLUDED.timezone,spend=EXCLUDED.spend,impressions=EXCLUDED.impressions,clicks=EXCLUDED.clicks,purchases=EXCLUDED.purchases,purchase_value=EXCLUDED.purchase_value,leads=EXCLUDED.leads,checkouts=EXCLUDED.checkouts,conversion_value=EXCLUDED.conversion_value,conversions=EXCLUDED.conversions,product=EXCLUDED.product,updated_at=EXCLUDED.updated_at RETURNING campaign_id,date) SELECT count(*)::int AS upserted FROM written;",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json.rows)] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "rKcovog2xFgGE2Cm",
+          "name": "EIC Team Supabase Postgres 2026-08"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 3 hours": {
+      "main": [
+        [
+          {
+            "node": "barreview account",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "pe account",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "cls account",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "powerscore account",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "barreview account": {
+      "main": [
+        [
+          {
+            "node": "barreview campaign daily",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "barreview campaign daily": {
+      "main": [
+        [
+          {
+            "node": "barreview normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "barreview normalize": {
+      "main": [
+        [
+          {
+            "node": "barreview upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pe account": {
+      "main": [
+        [
+          {
+            "node": "pe campaign daily",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pe campaign daily": {
+      "main": [
+        [
+          {
+            "node": "pe normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pe normalize": {
+      "main": [
+        [
+          {
+            "node": "pe upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cls account": {
+      "main": [
+        [
+          {
+            "node": "CLS adset events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CLS adset events": {
+      "main": [
+        [
+          {
+            "node": "Resolve CLS exact events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolve CLS exact events": {
+      "main": [
+        [
+          {
+            "node": "cls campaign daily",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cls campaign daily": {
+      "main": [
+        [
+          {
+            "node": "cls normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cls normalize": {
+      "main": [
+        [
+          {
+            "node": "cls upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "powerscore account": {
+      "main": [
+        [
+          {
+            "node": "powerscore campaign daily",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "powerscore campaign daily": {
+      "main": [
+        [
+          {
+            "node": "powerscore normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "powerscore normalize": {
+      "main": [
+        [
+          {
+            "node": "powerscore upsert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "executionTimeout": 3600,
+    "timezone": "America/New_York",
+    "executionOrder": "v1"
+  }
+}

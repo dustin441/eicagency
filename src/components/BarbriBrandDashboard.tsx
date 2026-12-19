@@ -102,7 +102,9 @@ export default function BarbriBrandDashboard({ data }: { data: BrandDashboard })
   const onPace = spentPct !== null && spentPct >= idealPct - 5;
   const available = data.providers.filter(p => p.current && p.status === 'available');
   const currency = available[0]?.currency ?? pacing.currency ?? 'USD';
-  const parts = (pick: (p: ProviderReport) => Metrics | null) => available.map(p => ({ metrics: pick(p), allowed: metricsForBrand(data.brand, p.platform) }));
+  // A channel counts toward an outcome only if it actually reports it (LinkedIn has no purchase revenue).
+  const allowedFor = (p: ProviderReport): Metric[] => metricsForBrand(data.brand, p.platform).filter(m => m === 'spend' || (p.current?.[m] ?? null) !== null);
+  const parts = (pick: (p: ProviderReport) => Metrics | null) => available.map(p => ({ metrics: pick(p), allowed: allowedFor(p) }));
   const current = combineMetrics(parts(p => p.current));
   const previous = combineMetrics(parts(p => p.previous));
   const outcomes = brandMetrics(data, available);
@@ -110,7 +112,7 @@ export default function BarbriBrandDashboard({ data }: { data: BrandDashboard })
     const curr = metricValue(current, m), prev = metricValue(previous, m);
     const change = curr !== null && prev !== null && prev !== 0 ? (curr - prev) / Math.abs(prev) * 100 : null;
     const favorable = change !== null && (COSTS.has(m as Metric) ? change < 0 : change > 0);
-    const missing = m === 'ctr' || m === 'impressions' || m === 'clicks' || m === 'spend' ? [] : available.filter(p => !metricsForBrand(data.brand, p.platform).includes(m as Metric)).map(p => PLATFORM_LABELS[p.platform].replace(/ Ads$/, ''));
+    const missing = m === 'ctr' || m === 'impressions' || m === 'clicks' || m === 'spend' ? [] : available.filter(p => !allowedFor(p).includes(m as Metric)).map(p => PLATFORM_LABELS[p.platform].replace(/ Ads$/, ''));
     return { name: label(m) === 'Impr.' ? 'Impressions' : label(m), value: display(curr, m, currency), change: change === null ? '' : `${change > 0 ? '+' : ''}${change.toFixed(1)}%`, trend: change === null || change === 0 ? 'neutral' : favorable ? 'up' : 'down', color: 'text-brand-forest', icon: BarChart3, northStar: !['impressions', 'clicks', 'ctr', 'spend'].includes(m), note: missing.length ? `Excludes ${missing.join(', ')}` : undefined };
   });
   const chartMetrics: ViewMetric[] = [...outcomes.filter(m => m !== 'spend'), 'impressions', 'clicks', 'ctr'];
@@ -118,7 +120,7 @@ export default function BarbriBrandDashboard({ data }: { data: BrandDashboard })
   const activeMetric = chartMetrics.includes(selectedMetric) ? selectedMetric : chartMetrics[0];
   const dates = [...new Set(available.flatMap(p => p.daily.map(d => d.date)))].sort();
   const timeSeries = dates.map(date => {
-    const dayParts = available.flatMap(p => { const day = p.daily.find(d => d.date === date); return day ? [{ metrics: day.metrics, allowed: metricsForBrand(data.brand, p.platform) }] : []; });
+    const dayParts = available.flatMap(p => { const day = p.daily.find(d => d.date === date); return day ? [{ metrics: day.metrics, allowed: allowedFor(p) }] : []; });
     const day = combineMetrics(dayParts);
     return { date: date.slice(5), Spend: day.spend, Performance: metricValue(day, activeMetric) };
   });

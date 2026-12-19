@@ -16,7 +16,7 @@ function format(value: number | null | undefined, metric: Metric, currency: stri
   if (metric === 'roas') return `${value.toFixed(2)}×`;
   // Same money style as CBA/Kinsey: whole dollars, cents only for small values.
   const digits = Math.abs(value) >= 100 ? 0 : 2;
-  return new Intl.NumberFormat('en-US', MONEY.has(metric) && currency ? { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: digits } : { maximumFractionDigits: ['leads', 'purchases', 'checkouts', 'conversions', 'impressions', 'clicks'].includes(metric) ? 0 : 2 }).format(value);
+  return new Intl.NumberFormat('en-US', MONEY.has(metric) && currency ? { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits } : { maximumFractionDigits: ['leads', 'purchases', 'checkouts', 'conversions', 'impressions', 'clicks'].includes(metric) ? 0 : 2 }).format(value);
 }
 
 type ViewMetric = Metric | 'ctr';

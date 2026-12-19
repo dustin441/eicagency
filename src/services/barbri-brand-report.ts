@@ -11,7 +11,7 @@ export type ProviderReport = {
   currency: string | null; timezone: string | null; updatedAt: string | null;
   current: Metrics | null; previous: Metrics | null; pacing: Metrics | null;
   pacingWindow: ReturnType<typeof calendarWindow> | null;
-  products: Breakdown[]; campaigns: (Breakdown & { id: string })[]; daily: { date: string; spend: number | null }[];
+  products: Breakdown[]; campaigns: (Breakdown & { id: string })[]; daily: { date: string; spend: number | null; metrics: Metrics }[];
 };
 export type BrandDashboard = {
   brand: Brand; filters: Filters; filterTimezone: string | null; providers: ProviderReport[];
@@ -88,7 +88,7 @@ export async function buildBrandDashboard(brand: Brand, search: Search, repo: Re
         current: inScope(current, rawCurrent), previous: inScope(previous, rawPrevious), pacing: { ...inScope(pacing, rawPacing), ...(pacingWindow.elapsed === 0 ? { spend: 0 } : {}) }, pacingWindow,
         products: brand === 'cls' ? breakdown(r => classifyProduct(r.product), [...PRODUCTS]) : [],
         campaigns: campaigns(current, previous),
-        daily: [...new Set(current.map(r => r.date))].sort().map(date => ({ date, spend: aggregate(current.filter(r => r.date === date)).spend })),
+        daily: [...new Set(current.map(r => r.date))].sort().map(date => { const metrics = summarize(current.filter(r => r.date === date)); return { date, spend: metrics.spend, metrics }; }),
       };
     } catch { return { ...empty, message: 'Source could not be read completely or has inconsistent account/currency/timezone. No partial totals are shown.', status: 'error' }; }
   }));

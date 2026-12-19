@@ -12,9 +12,23 @@ export type KpiStat = {
   trend: 'up' | 'down' | 'neutral';
   color: string;
   icon: LucideIcon;
+  northStar?: boolean;
 };
 
-export default function KpiCards({ stats }: { stats: KpiStat[] }) {
+export default function KpiCards({ stats, variant = 'default' }: { stats: KpiStat[]; variant?: 'default' | 'dashboard' }) {
+  // Opt-in CBA/Kinsey presentation; existing clients keep their original cards.
+  if (variant === 'dashboard') return (
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+      {stats.map(stat => <div key={stat.name} className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 flex flex-col gap-2">
+        <p className="text-xs font-semibold uppercase tracking-widest text-gray-400">{stat.name}</p>
+        {stat.northStar && <span className="w-fit rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-700">North Star</span>}
+        <p className="text-2xl font-bold text-gray-900 tabular-nums">{stat.value}</p>
+        {stat.change && <span className={cn('inline-flex w-fit items-center gap-0.5 text-xs font-semibold px-1.5 py-0.5 rounded-full', stat.trend === 'neutral' ? 'bg-gray-100 text-gray-500' : stat.trend === 'up' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600')}>
+          {stat.trend === 'up' ? <ArrowUpRight size={10} /> : stat.trend === 'down' ? <ArrowDownRight size={10} /> : null}{stat.change}
+        </span>}
+      </div>)}
+    </div>
+  );
   return (
     <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
       {stats.map((stat, i) => (

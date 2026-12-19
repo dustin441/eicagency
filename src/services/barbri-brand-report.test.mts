@@ -5,6 +5,15 @@ import type { ProviderRow } from './barbri-brand-core.ts';
 const row: ProviderRow = { date: '2026-03-04', campaign_id: '1', campaign_name: 'Search', account_id: 'a', currency: 'USD', timezone: 'America/New_York', spend: 100, impressions: 1000, clicks: 50, purchases: 4, purchase_value: 400, leads: 2, checkouts: null, conversion_value: 600, conversions: 6, product: 'Advanced Paralegal', updated_at: '2026-03-05T10:00:00Z' };
 const now = new Date('2026-03-06T12:00:00Z');
 const repository = (overrides: Partial<Repository> = {}): Repository => ({ metadata: async platform => platform === 'google' ? row : null, rows: async () => [row], budget: async () => null, ...overrides });
+test('daily chart exposes existing North Star summaries with the same CLS tracked-lead scope', async () => {
+  const lead = { ...row, campaign_name: 'paralegal-leads', leads: 10, spend: 100 };
+  const purchase = { ...row, campaign_id: 'purchase', campaign_name: 'course-purchase', leads: null, spend: 300 };
+  const report = await buildBrandDashboard('cls', {}, repository({ metadata: async () => row, rows: async () => [lead, purchase] }), now);
+  const meta = report.providers.find(p => p.platform === 'meta')!;
+  assert.deepEqual(meta.daily[0].metrics, meta.current);
+  assert.equal(meta.daily[0].metrics.cpl, 10);
+  assert.equal(meta.daily[0].spend, 400);
+});
 test('provider failure is atomic, independent from other channels and never represented by zero', async () => {
   const report = await buildBrandDashboard('cls', {}, repository({ metadata: async () => row, rows: async (platform, start) => { if (platform === 'meta' && start === '2026-02-01') throw new Error('secret'); return [row]; } }), now);
   assert.equal(report.providers[0].status, 'available');
@@ -109,7 +118,7 @@ test('Bar Review separates outside lead campaigns from every main surface withou
     assert.equal(provider.previous!.spend, 50);
     assert.equal(provider.pacing!.spend, 100);
     assert.deepEqual(provider.campaigns.map(c => c.name), ['Search']);
-    assert.deepEqual(provider.daily, [{ date: row.date, spend: 100 }]);
+    assert.deepEqual(provider.daily, [{ date: row.date, spend: 100, metrics: provider.current }]);
   }
   assert.equal(report.pacing.spend, 300);
   assert.equal(report.pacing.dailySpend7, 300 / 7);

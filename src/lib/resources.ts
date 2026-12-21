@@ -24,6 +24,107 @@ export type ResourcePost = {
   relatedSlugs?: string[];
 };
 
+const whiteLabelPaidMedia90DayPlanResource: ResourcePost = {
+  title: "The 90-Day White-label Paid Media Launch Plan Every Agency Needs",
+  seoTitle: "90-Day White Label Paid Media Launch Plan for Agencies",
+  slug: "white-label-paid-media-90-day-plan",
+  description: "A practical 90-day plan for agencies to launch white-label paid media with clear positioning, client intake, tracking, campaign QA, reporting, and optimization milestones.",
+  publishedAt: "2026-12-19T00:04:00.000Z",
+  updatedAt: "2026-12-21T12:00:00.000Z",
+  imageUrl: "/resources/assets/white-label-paid-media-90-day-plan.jpg",
+  imageAltText: "The 90-Day White-label Paid Media Launch Plan Every Agency Needs",
+  categories: [],
+  bodyHTML: `<div class="blog-html" id="blogPostContent">
+<p><strong>Adding paid media to your agency does not have to mean hiring an entire department, building every system from scratch, or taking on more operational risk than your team can support.</strong> With the right white-label partner and a structured rollout, an agency can move from planning to a repeatable paid media offer in 90 days.</p>
+<p>The key is to treat the launch as an operating-system build, not a single campaign build. Your positioning, sales process, client intake, tracking, creative workflow, reporting, and communication model all need to work together. This 90-day plan breaks that work into three manageable phases so your agency can launch with confidence and create a foundation that scales.</p>
+<h2>Why a 90-Day Launch Plan Matters</h2>
+<p>Agencies often make one of two mistakes when adding paid media. They move too quickly and accept a client before the delivery process is ready, or they wait for every detail to be perfect and never bring the offer to market.</p>
+<p>A 90-day plan creates a better middle ground. It gives your team enough time to define the offer, establish ownership, build the measurement foundation, and test the workflow without turning the launch into an open-ended internal project.</p>
+<p>By the end of the 90 days, your agency should have:</p>
+<ul>
+<li>A clearly positioned white-label paid media offer</li>
+<li>A defined sales and qualification process</li>
+<li>A repeatable client intake and onboarding workflow</li>
+<li>Agreed roles for your agency and the fulfillment partner</li>
+<li>Tracking, reporting, and communication standards</li>
+<li>A campaign launch and quality-assurance checklist</li>
+<li>A plan for optimization, retention, and expansion</li>
+</ul>
+<h2>Days 1–30: Build the Foundation</h2>
+<p>The first month is about removing ambiguity. Before you sell the service, everyone involved should understand what is being offered, who it is for, how it will be delivered, and how success will be measured.</p>
+<h3>Define the offer and ideal client</h3>
+<p>Start with the clients your agency already serves well. Identify where paid media naturally extends your existing work and which client profiles have the budget, sales process, creative resources, and measurement maturity to support a successful program.</p>
+<p>Document the channels you will offer, the minimum engagement requirements, what is included, what remains the client's responsibility, and how the service will be presented under your agency's brand. A focused offer is easier to sell and easier to fulfill than a promise to run every platform for every type of client.</p>
+<h3>Set clear partner responsibilities</h3>
+<p>White-label delivery works best when the handoffs are explicit. Your agency will typically own the client relationship, commercial agreement, and brand experience. The fulfillment partner will typically own media planning, campaign execution, optimization, and performance recommendations.</p>
+<p>Decide who collects access, who approves creative, who presents reporting, how urgent requests are handled, and when the paid media team communicates directly or indirectly with the client. Write the answers down before the first kickoff.</p>
+<h3>Create qualification and discovery standards</h3>
+<p>Not every client is ready for paid media. Build a discovery process that covers goals, budget, audience, offer, sales follow-up, historical performance, creative capacity, landing pages, analytics, and the economics behind a qualified lead or sale.</p>
+<p>The goal is not simply to confirm that a client wants ads. It is to determine whether the conditions exist for advertising to create a meaningful business result.</p>
+<h3>Establish the measurement foundation</h3>
+<p>Define the primary business outcome and the leading indicators that support it. Confirm how conversions will be tracked, how leads or sales move into the CRM, which UTM standards will be used, and how revenue outcomes will be connected back to campaigns.</p>
+<p>If the tracking foundation is incomplete, make that work part of the launch scope. Campaign performance cannot be judged responsibly when the conversion data is unreliable.</p>
+<h2>Days 31–60: Build, QA, and Launch</h2>
+<p>The second month turns the operating plan into a live delivery process. This phase should be deliberate: build from the agreed strategy, verify every dependency, and launch only after both teams understand what happens next.</p>
+<h3>Translate discovery into a media plan</h3>
+<p>Create a channel and budget recommendation tied to the client's goals, audience, offer, and buying journey. Define campaign structure, targeting, landing-page destinations, creative requirements, conversion events, and the initial testing plan.</p>
+<p>The media plan should explain not only where money will be spent, but why each part of the plan exists and what evidence will determine the next decision.</p>
+<h3>Prepare creative and landing-page inputs</h3>
+<p>Inventory the assets already available and identify gaps early. Confirm who will produce copy, static creative, video, offers, and landing pages. Establish approval deadlines so campaign builds do not sit waiting for a final asset or stakeholder response.</p>
+<p>Creative is not a one-time launch item. Build a pipeline for new concepts and iterations so the program can continue learning after the first ads are live.</p>
+<h3>Use a pre-launch QA checklist</h3>
+<p>Before launch, verify account access, billing, conversion actions, naming conventions, UTMs, audiences, exclusions, budgets, bid settings, destination URLs, mobile experience, form behavior, notifications, and CRM routing.</p>
+<p>Then document the final approved state. A consistent QA process reduces preventable errors and gives both the agency and fulfillment partner a shared launch standard.</p>
+<h3>Set the client communication rhythm</h3>
+<p>Agree on the cadence for updates, reporting, and strategy conversations. Clients should know what the early learning period looks like, which metrics matter, and when the team expects to have enough signal to make larger decisions.</p>
+<p>Clear expectations protect the program from being judged on a handful of early clicks or leads before the campaign has had time to collect meaningful data.</p>
+<h2>Days 61–90: Optimize the System</h2>
+<p>The final month is not the end of the launch. It is where the agency turns the first delivery cycle into a repeatable operating model.</p>
+<h3>Optimize toward business outcomes</h3>
+<p>Review search terms, audiences, placements, creative, landing-page behavior, conversion quality, and sales feedback. Shift budget based on evidence rather than platform activity alone.</p>
+<p>Clicks and leads can be useful leading indicators, but the strongest optimization decisions connect campaign activity to qualified opportunities, sales, or another agreed North Star metric.</p>
+<h3>Build the feedback loop</h3>
+<p>The media team needs regular information from the people handling leads and sales. Create a simple process for identifying lead quality, disqualification reasons, sales velocity, and closed revenue. Feed that information back into targeting, exclusions, creative, and bidding where possible.</p>
+<h3>Document what worked</h3>
+<p>Turn the first 90 days into reusable agency assets: discovery questions, qualification rules, kickoff agendas, access checklists, creative briefs, QA steps, reporting templates, escalation paths, and renewal conversations.</p>
+<p>Each documented lesson makes the next client faster to onboard and easier to serve without sacrificing quality.</p>
+<h3>Plan for retention and expansion</h3>
+<p>At the end of the launch period, review the client's goals, current signal, unresolved constraints, and next testing priorities. Present a forward-looking plan instead of only reporting what happened.</p>
+<p>This is also the right time to identify responsible expansion opportunities—additional creative, landing-page improvements, new audiences, or another channel—when the data and client economics support them.</p>
+<h2>Your 90-Day White-label Paid Media Checklist</h2>
+<ol>
+<li><strong>Position the offer:</strong> define the ideal client, scope, channels, pricing, and minimum requirements.</li>
+<li><strong>Assign ownership:</strong> document agency, partner, and client responsibilities.</li>
+<li><strong>Standardize discovery:</strong> qualify goals, budget, offer, audience, sales process, creative, and tracking.</li>
+<li><strong>Confirm measurement:</strong> establish conversion events, UTMs, CRM feedback, reporting, and the North Star metric.</li>
+<li><strong>Build the media plan:</strong> connect channel, budget, campaign structure, creative, and landing pages to the business goal.</li>
+<li><strong>Complete launch QA:</strong> verify every account, tracking, budget, audience, creative, and destination detail.</li>
+<li><strong>Set expectations:</strong> agree on communication cadence, learning periods, and decision points.</li>
+<li><strong>Optimize with quality data:</strong> use lead and revenue feedback—not vanity metrics alone—to guide changes.</li>
+<li><strong>Document the system:</strong> turn the first delivery cycle into repeatable processes.</li>
+<li><strong>Build the next-quarter plan:</strong> show the client what the team learned and what comes next.</li>
+</ol>
+<h2>Launch Paid Media Without Building It Alone</h2>
+<p>A successful white-label paid media launch gives your agency a new way to grow while preserving the client relationship and brand experience you already own. The partner supplies specialized execution; your agency delivers a broader, more valuable solution without carrying the full cost and risk of building an in-house department.</p>
+<p>The first 90 days should create more than a campaign. They should create a reliable way to qualify, onboard, launch, communicate, optimize, and retain paid media clients.</p>
+<p><a href="/eic-schedule-demo">Talk with EIC about building a white-label paid media launch plan for your agency</a>.</p>
+<h2>Watch the Full Episode</h2>
+<p><a href="https://youtu.be/T-HoYrqskU0" target="_blank" rel="noopener noreferrer">Watch The 90-Day White-label Paid Media Launch Plan Every Agency Needs on YouTube</a>.</p>
+<h2>Listen on Spotify</h2>
+<iframe style="border-radius:12px" src="https://open.spotify.com/embed/episode/0Doon14QaBXet5J3VCCDUl?utm_source=generator" width="100%" height="232" frameborder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="The 90-Day White-label Paid Media Launch Plan Every Agency Needs on Spotify"></iframe>
+<p><a href="https://open.spotify.com/episode/0Doon14QaBXet5J3VCCDUl?si=E0LT1RlaSoakBo_YviDUEA" target="_blank" rel="noopener noreferrer">Listen to the full episode on Spotify →</a></p>
+</div>`,
+  originalUrl: "https://eic.agency/resources/white-label-paid-media-90-day-plan",
+  youtubeId: "T-HoYrqskU0",
+  primaryQuery: "90-day white label paid media launch plan",
+  cluster: "agency-growth-and-fulfillment",
+  relatedSlugs: [
+    "agencies-adding-paid-media",
+    "hiring-vs-white-label-paid-media",
+    "white-label-paid-media-where-to-start",
+  ],
+};
+
 const agenciesAddingPaidMediaResourcePost: ResourcePost = {
   title: "White Label Paid Media: How Agencies Can Offer Paid Ads Without Hiring a Team",
   seoTitle: "White Label Paid Media: How Agencies Can Offer Paid Ads",
@@ -456,6 +557,7 @@ const aiVsHumansPaidAdsResource: ResourcePost = {
 };
 
 export const resourcePosts: ResourcePost[] = [
+  whiteLabelPaidMedia90DayPlanResource,
   whiteLabelPaidMediaWhereToStartResource,
   aiVsHumansPaidAdsResource,
   { ...clientsWhiteLabelAdsReadyResource, categories: [...clientsWhiteLabelAdsReadyResource.categories], relatedSlugs: [...clientsWhiteLabelAdsReadyResource.relatedSlugs] },

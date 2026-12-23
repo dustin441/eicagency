@@ -24,6 +24,144 @@ export type ResourcePost = {
   relatedSlugs?: string[];
 };
 
+const whiteLabelPaidMedia90DayPlanResource: ResourcePost = {
+  title: "The 90-Day White-label Paid Media Launch Plan Every Agency Needs",
+  seoTitle: "White Label Paid Media: A 90-Day Launch Plan for Agencies",
+  slug: "white-label-paid-media-90-day-plan",
+  description: "Adding paid media to your agency? Here's the 90-day white label paid media launch plan, from picking your first client to proving ROI and scaling.",
+  publishedAt: "2026-12-19T00:04:00.000Z",
+  updatedAt: "2026-12-21T12:00:00.000Z",
+  imageUrl: "/resources/assets/white-label-paid-media-90-day-plan.svg",
+  imageAltText: "The 90-Day White-label Paid Media Launch Plan Every Agency Needs",
+  categories: [],
+  bodyHTML: `<div class="blog-html" id="blogPostContent">
+<p>Adding paid media to your agency's services can bring in new revenue and give clients more value. It can also go badly. If you launch too fast or with too many clients at once, the strain can hurt client relationships before you've proven the service works.</p>
+<p>On a recent episode of the EIC podcast, Mike Patterson and Dustin from EIC, a white label paid media provider for agencies, walked through their 90-day plan for adding paid media to an agency. Below are the phases, who owns what, and how to tell when you're ready to scale.</p>
+<h2>Why a 90-Day Framework for White Label Paid Media?</h2>
+<p>Adding paid media isn't like flipping a switch. It's a new way of working between your agency, your client and your white label partner. Tracking has to be checked, approvals have to move quickly, leads have to be followed up, and everyone has to know who's responsible for what.</p>
+<p>The EIC team says that a full engagement, from first conversation to proven results, takes about 90 days. The first few weeks go to finding a client and planning. The rest goes to launching, testing, optimizing and making sure performance holds steady. Ninety days is the minimum they recommend for a fair test with live campaigns.</p>
+<h2>Phase 1: Identify a Single Client to Start With (Weeks 1–2)</h2>
+<p>The plan starts with one client. Not five, not your whole roster.</p>
+<p>Look for a client who is:</p>
+<ul>
+<li>Ad ready. Their business, offer and systems can support paid campaigns.</li>
+<li>Budgeted. They have, or can set aside, money for ads.</li>
+<li>Asking for it. This matters most. The best first client is one who already wants to promote more of their content or reach more customers.</li>
+</ul>
+<p>Mike suggests finding demand by simply asking clients whether they want to promote more of their content and whether they have an ad budget. Choosing the right client usually takes a week or two, and it sets up everything that follows.</p>
+<h2>Phase 2: Audit the Opportunity and Build the Strategy (Weeks 2–4)</h2>
+<p>Once you've chosen a client, the audit begins. Dustin calls it one of his favorite parts of the process, because it shows what the situation really is, what's realistic, and what needs fixing.</p>
+<h3>What a Paid Media Audit Covers</h3>
+<p>A thorough audit looks at:</p>
+<ul>
+<li>The offer. What is being sold, and is it appealing?</li>
+<li>Audiences. Who are you trying to reach?</li>
+<li>Existing ad accounts. What's already been run, and how did it do?</li>
+<li>The website and landing pages. Can they turn clicks into customers?</li>
+<li>Tracking. Are conversions measured correctly?</li>
+<li>CRM. Is there a system to capture leads and track sales?</li>
+<li>Creative. Are the ads and images ready to use?</li>
+<li>The sales process. Is there a set way to follow up and close?</li>
+<li>Channels. Which ad platforms make the most sense?</li>
+</ul>
+<p>The goal is to sort out what's ready to go and, more importantly, what needs work first.</p>
+<h3>Defining Ownership: Who Does What</h3>
+<p>The audit is also when roles get assigned. Unclear ownership is one of the most common reasons white label partnerships go wrong. In EIC's model:</p>
+<ul>
+<li>The agency owns the client relationship, pricing, communication and final approvals.</li>
+<li>The white label partner (EIC) owns paid media strategy, account builds, optimization, analysis and reporting.</li>
+<li>Shared items need a named owner. Someone specific must be responsible for creative, tracking, landing pages and lead follow-up.</li>
+</ul>
+<p>EIC won't schedule a launch until access, creative, budget and scope are all in place and everyone has agreed to a forecast.</p>
+<h3>The Media Plan and ROI Forecast</h3>
+<p>The main output of this phase is the media plan. Dustin admits it's "not the most exciting document." It's an Excel sheet. It's also the most important tool for setting expectations.</p>
+<p>The media plan covers:</p>
+<ul>
+<li>Which channels you'll advertise on</li>
+<li>Which audiences you'll target on each channel</li>
+<li>How much you'll spend each month on each channel</li>
+</ul>
+<p>Then comes the forecast. Using expected cost per impression and click-through rates, the plan estimates impressions, clicks and leads. It then adds the expected close rate, average order value and repeat-purchase rate to estimate revenue.</p>
+<p>The result is a clear picture of where the money goes, who the ads reach, and what results to expect. Above all, it shows ROI. As Mike puts it, EIC is "very ROI driven," and the forecast also shows whether the client is a good fit at all. If the return doesn't show up in the plan, it won't show up in real life.</p>
+<p>The audit and planning take about two weeks, so you're two to three weeks in by the end of this phase.</p>
+<h2>Phase 3: Launch With a Controlled, Crawl-Walk-Run Approach</h2>
+<p>With the plan approved, campaigns go live. The aim here is not to try everything at once. EIC uses a crawl, walk, run approach.</p>
+<h3>What a Controlled Launch Looks Like</h3>
+<p>There are countless ideas and tests you could run, but a controlled launch keeps things simple:</p>
+<ul>
+<li>One client</li>
+<li>One primary offer</li>
+<li>One or two channels</li>
+<li>A fixed starting budget</li>
+<li>A clear conversion goal</li>
+<li>A limited number of ads</li>
+</ul>
+<h3>What to Watch in the First Weeks</h3>
+<p>When campaigns go live, the team compares early numbers, such as click-through rate, cost per click and cost per lead, with the forecast. They also look past the metrics and ask practical questions:</p>
+<ul>
+<li>Is tracking working correctly?</li>
+<li>Are approvals moving quickly?</li>
+<li>Are leads being contacted on time?</li>
+<li>Can the agency explain the strategy to its client as results come in?</li>
+<li>Is the account staying within the agreed scope and margin?</li>
+</ul>
+<p>The key at this stage is to communicate more than you think you need to. Tell everyone early what's on track, what's ahead or behind, and what fixes are planned.</p>
+<h2>Phase 4: Optimize and Report Every Week (Days 30–90)</h2>
+<p>After launch, the next 30 to 60 days go to optimization, and a steady reporting routine keeps everyone aligned.</p>
+<p>EIC sends a weekly dashboard every Monday that pulls out what matters:</p>
+<ul>
+<li>What happened last week</li>
+<li>What changes were made, and why</li>
+<li>What new opportunities have come up</li>
+<li>What the data is confirming</li>
+<li>Anything that's blocked, or anyone the team is waiting on</li>
+<li>Decisions that need to be made</li>
+<li>The plan for the coming week</li>
+</ul>
+<p>This routine shows whether you're on track with the media plan, who owes what, and where the blockers are. Everyone can see what's going on.</p>
+<h2>How to Measure Success Before You Scale</h2>
+<p>How do you know your paid media service is ready to grow? EIC looks at four things:</p>
+<ul>
+<li>Scope and margin. Does the arrangement work financially for your agency, given the time you're putting in?</li>
+<li>Delivery and stability. Are campaigns meeting their goals and performing steadily?</li>
+<li>Communication. Is communication clear between your agency and your white label partner?</li>
+<li>The main goal. Are you hitting the big-picture goals and the ROI set at the start?</li>
+</ul>
+<p>Once all four are in place, you can start talking about scaling, bringing on new clients and repeating the process.</p>
+<h2>The Most Important Lesson: Patience</h2>
+<p>Dustin's final advice is simple: one client, a controlled launch, and 90 days before you add more.</p>
+<p>Good results often show up early, but things will keep changing as optimization goes on. He expects about two months of working out new processes and learning how the two teams work together. Trying to add a second client during that time, he warns, is "a recipe for disaster."</p>
+<p>The agencies that do best with white label paid media are the ones that prove the model with one client first and only then scale.</p>
+<h2>Key Takeaways</h2>
+<ul>
+<li>Start with one client who is ad ready, has a budget, and is asking for paid media.</li>
+<li>Audit before you launch. Review the offer, audiences, tracking, CRM, creative and sales process.</li>
+<li>Define ownership clearly between your agency and your white label partner.</li>
+<li>Build a media plan with an ROI forecast before spending anything.</li>
+<li>Launch in a controlled way, with one offer, one or two channels and a fixed budget.</li>
+<li>Report weekly so problems surface quickly and decisions keep moving.</li>
+<li>Give it 90 days before scaling to more clients.</li>
+</ul>
+<h2>Ready to Add Paid Media to Your Agency?</h2>
+<p>This post covers the main points, but the full conversation goes into more detail on each phase.</p>
+<p><a href="https://youtu.be/T-HoYrqskU0" target="_blank" rel="noopener noreferrer">▶️ Watch the full episode of the EIC podcast to hear Mike and Dustin walk through the whole 90-day plan.</a></p>
+<p><a href="/resources/clients-white-label-ads-ready">📖 Read more on the EIC blog for related guides, including our post on whether a client is ready for paid ads.</a></p>
+<p>If you're thinking about adding paid media as a service, <a href="/eic-schedule-demo">book a discovery call</a> with the EIC team. We'll talk through which of your clients could be a good fit and what the audit, media plan and ROI analysis would look like for them.</p>
+<h2>Listen on Spotify</h2>
+<iframe style="border-radius:12px" src="https://open.spotify.com/embed/episode/0Doon14QaBXet5J3VCCDUl?utm_source=generator" width="100%" height="232" frameborder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="The 90-Day White-label Paid Media Launch Plan Every Agency Needs on Spotify"></iframe>
+<p><a href="https://open.spotify.com/episode/0Doon14QaBXet5J3VCCDUl?si=E0LT1RlaSoakBo_YviDUEA" target="_blank" rel="noopener noreferrer">Listen to the full episode on Spotify →</a></p>
+</div>`,
+  originalUrl: "https://eic.agency/resources/white-label-paid-media-90-day-plan",
+  youtubeId: "T-HoYrqskU0",
+  primaryQuery: "white label paid media",
+  cluster: "agency-growth-and-fulfillment",
+  relatedSlugs: [
+    "agencies-adding-paid-media",
+    "clients-white-label-ads-ready",
+    "hiring-vs-white-label-paid-media",
+  ],
+};
+
 const agenciesAddingPaidMediaResourcePost: ResourcePost = {
   title: "White Label Paid Media: How Agencies Can Offer Paid Ads Without Hiring a Team",
   seoTitle: "White Label Paid Media: How Agencies Can Offer Paid Ads",
@@ -456,6 +594,7 @@ const aiVsHumansPaidAdsResource: ResourcePost = {
 };
 
 export const resourcePosts: ResourcePost[] = [
+  whiteLabelPaidMedia90DayPlanResource,
   whiteLabelPaidMediaWhereToStartResource,
   aiVsHumansPaidAdsResource,
   { ...clientsWhiteLabelAdsReadyResource, categories: [...clientsWhiteLabelAdsReadyResource.categories], relatedSlugs: [...clientsWhiteLabelAdsReadyResource.relatedSlugs] },

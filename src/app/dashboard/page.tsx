@@ -25,5 +25,5 @@ export default async function DashboardPage({
     fetchPrepassWeeklyExecutiveReadout().catch(() => READOUT_FALLBACK),
   ]);
 
-  return <DashboardClient initialData={prepassDisplayData(data)} weeklyReadout={prepassDisplayData(weeklyReadout)} />;
+  return <DashboardClient initialData={data} weeklyReadout={prepassDisplayData(weeklyReadout)} />;
 }

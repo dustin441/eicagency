@@ -1,4 +1,3 @@
-import { prepassDisplayData } from '@/lib/prepass-labels';
 import { unstable_cache } from 'next/cache';
 import { MetaAdPreviews, GoogleAdPreviews } from '@/components/AdPreviews';
 import { fetchFocusData, type FilterParams } from '@/services/analytics';
@@ -27,8 +26,8 @@ export default async function PrepassSegmentCreatives({ segment, params }: { seg
         Ad creatives <span className="ml-2 text-xs font-normal text-gray-500">Meta and Google ads, with ad-platform results. Click to open.</span>
       </summary>
       <div className="space-y-6 px-2 pb-4 sm:px-4">
-        <MetaAdPreviews creatives={prepassDisplayData(data.meta)} advertiserName="PrePass" logoUrl="/prepass-social-logo.jpg" showFunnel />
-        <GoogleAdPreviews creatives={prepassDisplayData(data.google)} advertiserName="PrePass" />
+        <MetaAdPreviews creatives={data.meta} advertiserName="PrePass" logoUrl="/prepass-social-logo.jpg" showFunnel />
+        <GoogleAdPreviews creatives={data.google} advertiserName="PrePass" />
       </div>
     </details>
   );

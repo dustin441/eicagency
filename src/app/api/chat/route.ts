@@ -1,4 +1,4 @@
-import { prepassDisplayData, prepassText } from '@/lib/prepass-labels';
+import { prepassText } from '@/lib/prepass-labels';
 import { streamText, tool, convertToModelMessages, stepCountIs } from 'ai';
 import { anthropic } from '@ai-sdk/anthropic';
 import { z } from 'zod';
@@ -31,11 +31,11 @@ const dateRangeSchema = {
 // People see "Compliance"; the data still calls that segment FD360.
 const segmentCode = (focus?: string) => (focus === 'Compliance' ? 'FD360' : focus);
 
-function forChat(result: unknown): unknown {
-  if (Array.isArray(result)) return result.map(forChat);
-  const shown = prepassDisplayData(result);
-  if (!shown || typeof shown !== 'object' || !('focus' in shown) || typeof shown.focus !== 'string') return shown;
-  return { ...shown, focus: prepassText(shown.focus) };
+// Only the segment is relabelled. Campaign and ad names stay as they are on the ad platforms.
+function forChat<T>(result: T): T {
+  if (Array.isArray(result)) return result.map((row) => forChat(row)) as T;
+  if (!result || typeof result !== 'object' || !('focus' in result) || typeof result.focus !== 'string') return result;
+  return { ...result, focus: prepassText(result.focus) };
 }
 
 export async function POST(request: Request) {
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
 PrePass runs three audience segments:
 - SMB: Small/medium fleet operators — configurable monthly budget
 - ABM: Account-based marketing for enterprise fleets — configurable monthly budget
-- Compliance: Compliance campaigns — configurable monthly budget. This segment used to be called FD360: if a user says FD360, treat it as Compliance, and always write Compliance, never FD360.
+- Compliance: Compliance campaigns — configurable monthly budget. This segment used to be called FD360: if a user says FD360, treat it as Compliance, and write Compliance, not FD360. Campaign and ad names are the exception: quote them exactly as they are, even when they contain FD360.
 
 ## Data context
 - Google drives full-funnel conversion (MQL → SQL → Closed Won). Cost/Won is the north star.

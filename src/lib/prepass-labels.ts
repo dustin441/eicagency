@@ -1,7 +1,7 @@
 /**
  * PrePass shows the internal "FD360" segment as "Compliance" (Dustin, Dec 2026).
- * Budgets, campaign names on the ad platforms, database functions and filters still use FD360,
- * so only what people read is changed. Never use these helpers on a value that goes into a query.
+ * Campaign and ad names keep FD360 so they match the ad platforms, and budgets, database functions and
+ * filters still use it. Never use these helpers on a campaign name or on a value that goes into a query.
  */
 const FD360 = /(?<![A-Za-z0-9])F[DT][ -]?360/gi;
 const REPEATED = /(?<![A-Za-z0-9])Compliance(?:[\s_|:+&/–—-]+(?:and\s+)?Compliance)+(?![A-Za-z0-9])/gi;
@@ -17,7 +17,7 @@ export function prepassText(text: string): string {
 const KEEP_AS_IS = /^(headlines?|descriptions?|primaryText|focus|segment|group|campaign_segment)$|(id|identity|key|url|link|href)$/i;
 
 /**
- * Copy of page data with FD360 relabelled in every readable text (campaign and ad names, written summaries).
+ * Copy of a written summary (weekly, monthly, sales or creative insights) with FD360 relabelled in its text.
  * A bare "FD360" is left alone because it is a segment code that the screens compare against.
  */
 export function prepassDisplayData<T>(value: T): T {

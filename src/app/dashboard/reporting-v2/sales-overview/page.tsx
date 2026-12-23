@@ -46,7 +46,7 @@ const BASE = '/dashboard/reporting-v2/sales-overview';
 /** Slow panels load on their own so they can never hold up the rest of the page. */
 async function EmailSection({ start, end }: { start: string; end: string }) {
   const data = await fetchPrepassEmailTouchpoints(start, end);
-  return <PrepassEmailTouchpointsPanel data={prepassDisplayData(data)} />;
+  return <PrepassEmailTouchpointsPanel data={data} />;
 }
 
 async function SpendSection({ start, end }: { start: string; end: string }) {
@@ -104,9 +104,9 @@ export default async function PrepassSalesOverviewPage({
       <FilterBar showChannel={false} showCompare={false} />
       {result.available ? (
         <PrepassSalesOverviewClient
-          data={prepassDisplayData(result.data)}
+          data={result.data}
           yoy={yoy}
-          journey={<PrepassStageJourneyPanel data={prepassDisplayData(stageJourney)} />}
+          journey={<PrepassStageJourneyPanel data={stageJourney} />}
           afterYoy={
             <>
               <DetailGroup title="Detail: traffic, spend and cost per win">
@@ -114,10 +114,10 @@ export default async function PrepassSalesOverviewPage({
                 <Suspense fallback={<Loading what="spend and enrollment" />}><SpendSection start={params.start} end={params.end} /></Suspense>
               </DetailGroup>
               <DetailGroup title="Detail: how people convert and why deals are lost">
-                <PrepassConversionPathsPanel data={prepassDisplayData(conversionPaths)} />
-                <PrepassCallCampaignsPanel data={prepassDisplayData(callCampaigns)} />
-                <PrepassOpportunityPathsPanel data={prepassDisplayData(oppPaths)} />
-                <PrepassLostReasonsPanel data={prepassDisplayData(oppPipeline)} />
+                <PrepassConversionPathsPanel data={conversionPaths} />
+                <PrepassCallCampaignsPanel data={callCampaigns} />
+                <PrepassOpportunityPathsPanel data={oppPaths} />
+                <PrepassLostReasonsPanel data={oppPipeline} />
               </DetailGroup>
               <DetailGroup title="Detail: email programs and follow-up gaps">
                 <Suspense fallback={<Loading what="email programs" />}><EmailSection start={params.start} end={params.end} /></Suspense>

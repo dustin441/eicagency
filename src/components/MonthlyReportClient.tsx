@@ -632,7 +632,7 @@ export default function MonthlyReportClient({
       {/* Product Breakdown */}
       {d.productRows.length > 0 && (
         <ChannelTable
-          initialChannels={d.productRows}
+          initialChannels={d.productRows.map((r) => ({ ...r, name: prepassText(r.name) }))}
           firstColumnLabel="Product"
           title="Product Performance"
           subtitle="Metrics by product line · Badges show change vs. prior month"

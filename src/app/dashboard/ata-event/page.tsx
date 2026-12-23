@@ -1,4 +1,3 @@
-import { prepassDisplayData } from '@/lib/prepass-labels';
 import AtaEventDashboardClient from '@/components/AtaEventDashboardClient';
 import { requireClientAccess } from '@/lib/auth-guard';
 import { fetchAtaEventData } from '@/services/prepass-ata-event';
@@ -14,5 +13,5 @@ const ATA_EVENT_PARAMS = {
 export default async function AtaEventPage() {
   await requireClientAccess('prepass');
   const data = await fetchAtaEventData(ATA_EVENT_PARAMS);
-  return <AtaEventDashboardClient data={prepassDisplayData(data)} />;
+  return <AtaEventDashboardClient data={data} />;
 }

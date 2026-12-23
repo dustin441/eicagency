@@ -13,5 +13,5 @@ export default async function PrepassCreativesPage({
   const sp = await searchParams;
   const params = paramsFromSearch(sp);
   const data = await fetchPrepassCreativeAnalysis(params);
-  return <PrepassCreativeAnalysisClient data={prepassDisplayData(data)} />;
+  return <PrepassCreativeAnalysisClient data={{ ...data, aiInsights: prepassDisplayData(data.aiInsights) }} />;
 }

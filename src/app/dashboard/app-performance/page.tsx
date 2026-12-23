@@ -1,4 +1,3 @@
-import { prepassDisplayData } from '@/lib/prepass-labels';
 import React from 'react';
 import PrepassAppPerformanceClient from '@/components/PrepassAppPerformanceClient';
 import { requireClientAccess } from '@/lib/auth-guard';
@@ -22,5 +21,5 @@ export default async function PrepassAppPerformancePage({
   const range = normalizePrepassAppRange(rawRange);
   const data = await fetchPrepassAppPerformance(range, rawStart, rawEnd);
 
-  return <PrepassAppPerformanceClient key={`${data.start}:${data.end}`} data={prepassDisplayData(data)} />;
+  return <PrepassAppPerformanceClient key={`${data.start}:${data.end}`} data={data} />;
 }

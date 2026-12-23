@@ -23,7 +23,7 @@ export default async function MonthlyReportPage({
   const publication = await fetchActivePrepassMonthlyPublication();
   return (
     <MonthlyReportClient
-      data={prepassDisplayData(monthlyReportVariant(publication.payload, focus))}
+      data={monthlyReportVariant(publication.payload, focus)}
       readout={prepassDisplayData(publication.payload.readout)}
       publication={{
         revision: publication.revision,

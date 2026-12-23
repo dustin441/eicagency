@@ -119,7 +119,7 @@ export function ReconBlock({ data }: { data: SegmentReportData }) {
       </div>
       {data.unmapped_spend.length > 0 && (
         <p className="mt-3 max-w-3xl text-xs leading-5 text-amber-900">
-          Spend not yet assigned to a segment: {data.unmapped_spend.map((u) => `${prepassText(u.campaign)} (${money(u.spend)})`).join(', ')}. Add them to the campaign map so they count here.
+          Spend not yet assigned to a segment: {data.unmapped_spend.map((u) => `${u.campaign} (${money(u.spend)})`).join(', ')}. Add them to the campaign map so they count here.
         </p>
       )}
     </div>
@@ -291,7 +291,7 @@ export function SegmentTab({ data, comp, extras, compExtras, media, view, basePa
                 return (
                   <tr key={c.label}>
                     <Td left strong>
-                      {prepassText(c.label)}
+                      {c.label}
                       {!own && c.campaign_segment && <span className="ml-2 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">from a {prepassText(c.campaign_segment)} campaign</span>}
                     </Td>
                     <Td>{own ? money(c.spend) : '—'}</Td><Td>{own && mediaByLabel.has(c.label) ? fmtNumber(mediaByLabel.get(c.label)!.clicks) : '—'}</Td><Td>{own && mediaByLabel.has(c.label) ? fmtNumber(mediaByLabel.get(c.label)!.impressions) : '—'}</Td><Td>{fmtNumber(c.leads)}</Td><Td>{own ? per(c.spend, c.leads) : '—'}</Td><Td>{fmtNumber(m.mql)}</Td><Td>{fmtNumber(m.sql)}</Td><Td>{fmtNumber(m.won)}</Td>
@@ -303,7 +303,7 @@ export function SegmentTab({ data, comp, extras, compExtras, media, view, basePa
                 <tr key="__small_campaigns">
                   <Td left>
                     <span className="text-gray-500">
-                      {smallCampaigns.length === 1 ? prepassText(smallCampaigns[0].label) : `${smallCampaigns.length} smaller campaigns`}
+                      {smallCampaigns.length === 1 ? smallCampaigns[0].label : `${smallCampaigns.length} smaller campaigns`}
                       <span className="ml-2 text-[11px]">no results, $100 or less{smallCampaigns.length === 1 ? '' : ' each'}</span>
                     </span>
                   </Td>
@@ -325,7 +325,7 @@ export function SegmentTab({ data, comp, extras, compExtras, media, view, basePa
                 {media.products.filter((p) => p.spend > 0 || p.leads > 0 || p.e_won > 0).map((p) => {
                   const m = pick(p, view);
                   return (
-                    <tr key={p.product}><Td left strong>{p.product}</Td><Td>{money(p.spend)}</Td><Td>{fmtNumber(p.clicks)}</Td><Td>{fmtNumber(p.leads)}</Td><Td>{fmtNumber(m.mql)}</Td><Td>{fmtNumber(m.sql)}</Td><Td>{fmtNumber(m.won)}</Td><Td>{per(p.spend, m.mql)}</Td><Td>{per(p.spend, m.won)}</Td></tr>
+                    <tr key={p.product}><Td left strong>{prepassText(p.product)}</Td><Td>{money(p.spend)}</Td><Td>{fmtNumber(p.clicks)}</Td><Td>{fmtNumber(p.leads)}</Td><Td>{fmtNumber(m.mql)}</Td><Td>{fmtNumber(m.sql)}</Td><Td>{fmtNumber(m.won)}</Td><Td>{per(p.spend, m.mql)}</Td><Td>{per(p.spend, m.won)}</Td></tr>
                   );
                 })}
               </tbody>
@@ -511,7 +511,7 @@ export function SegmentReconciliation({ reports }: { reports: Partial<Record<Seg
 /** ABM page: every lead with a 100+ vehicle fleet in the period and where it came from. People stay in the segment of the campaign that paid. */
 function Fleet100Panel({ f }: { f: Fleet100Summary }) {
   const t = f.totals;
-  const sourceName = (g: Fleet100Group, src: string) => (g === 'NOT_FROM_ADS' ? FLEET_CHANNEL_EXTRA[src] ?? CHANNEL_LABEL[src] ?? src : prepassText(src));
+  const sourceName = (g: Fleet100Group, src: string) => (g === 'NOT_FROM_ADS' ? FLEET_CHANNEL_EXTRA[src] ?? CHANNEL_LABEL[src] ?? src : src);
   return (
     <Card title="Leads with a fleet of 100 or more vehicles" subtitle="Every lead in the period that reported a 100+ vehicle fleet, from any campaign or channel. They stay in the segment of the campaign that paid for them, so this is a view, not a segment. Fleet size is self-declared on the form and verified only when the deal closes.">
       <p className="text-sm leading-6 text-gray-700">

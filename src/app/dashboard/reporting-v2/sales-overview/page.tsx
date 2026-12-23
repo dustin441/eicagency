@@ -1,3 +1,4 @@
+import { prepassDisplayData } from '@/lib/prepass-labels';
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import ReportingV2Shell from '@/components/ReportingV2Shell';
@@ -45,7 +46,7 @@ const BASE = '/dashboard/reporting-v2/sales-overview';
 /** Slow panels load on their own so they can never hold up the rest of the page. */
 async function EmailSection({ start, end }: { start: string; end: string }) {
   const data = await fetchPrepassEmailTouchpoints(start, end);
-  return <PrepassEmailTouchpointsPanel data={data} />;
+  return <PrepassEmailTouchpointsPanel data={prepassDisplayData(data)} />;
 }
 
 async function SpendSection({ start, end }: { start: string; end: string }) {
@@ -99,13 +100,13 @@ export default async function PrepassSalesOverviewPage({
       title="Sales Overview"
       description="Leads, MQLs, SQLs and closed-won from Marketo, and which sources and campaigns they came from. Paid ads are one of several sources."
     >
-      <PrepassSalesReadoutCard readout={readout} notes={notes} canEdit={canEdit} />
+      <PrepassSalesReadoutCard readout={prepassDisplayData(readout)} notes={prepassDisplayData(notes)} canEdit={canEdit} />
       <FilterBar showChannel={false} showCompare={false} />
       {result.available ? (
         <PrepassSalesOverviewClient
-          data={result.data}
+          data={prepassDisplayData(result.data)}
           yoy={yoy}
-          journey={<PrepassStageJourneyPanel data={stageJourney} />}
+          journey={<PrepassStageJourneyPanel data={prepassDisplayData(stageJourney)} />}
           afterYoy={
             <>
               <DetailGroup title="Detail: traffic, spend and cost per win">
@@ -113,10 +114,10 @@ export default async function PrepassSalesOverviewPage({
                 <Suspense fallback={<Loading what="spend and enrollment" />}><SpendSection start={params.start} end={params.end} /></Suspense>
               </DetailGroup>
               <DetailGroup title="Detail: how people convert and why deals are lost">
-                <PrepassConversionPathsPanel data={conversionPaths} />
-                <PrepassCallCampaignsPanel data={callCampaigns} />
-                <PrepassOpportunityPathsPanel data={oppPaths} />
-                <PrepassLostReasonsPanel data={oppPipeline} />
+                <PrepassConversionPathsPanel data={prepassDisplayData(conversionPaths)} />
+                <PrepassCallCampaignsPanel data={prepassDisplayData(callCampaigns)} />
+                <PrepassOpportunityPathsPanel data={prepassDisplayData(oppPaths)} />
+                <PrepassLostReasonsPanel data={prepassDisplayData(oppPipeline)} />
               </DetailGroup>
               <DetailGroup title="Detail: email programs and follow-up gaps">
                 <Suspense fallback={<Loading what="email programs" />}><EmailSection start={params.start} end={params.end} /></Suspense>

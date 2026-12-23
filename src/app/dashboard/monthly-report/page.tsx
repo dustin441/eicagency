@@ -1,3 +1,4 @@
+import { prepassDisplayData } from '@/lib/prepass-labels';
 import React from 'react';
 import MonthlyReportClient from '@/components/MonthlyReportClient';
 import { requireClientAccess } from '@/lib/auth-guard';
@@ -22,8 +23,8 @@ export default async function MonthlyReportPage({
   const publication = await fetchActivePrepassMonthlyPublication();
   return (
     <MonthlyReportClient
-      data={monthlyReportVariant(publication.payload, focus)}
-      readout={publication.payload.readout}
+      data={prepassDisplayData(monthlyReportVariant(publication.payload, focus))}
+      readout={prepassDisplayData(publication.payload.readout)}
       publication={{
         revision: publication.revision,
         publishedAt: publication.publishedAt,

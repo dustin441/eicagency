@@ -1,3 +1,4 @@
+import { prepassDisplayData } from '@/lib/prepass-labels';
 import React from 'react';
 import { fetchPrepassCreativeAnalysis, paramsFromSearch } from '@/services/analytics';
 import PrepassCreativeAnalysisClient from '@/components/PrepassCreativeAnalysisClient';
@@ -12,5 +13,5 @@ export default async function PrepassCreativesPage({
   const sp = await searchParams;
   const params = paramsFromSearch(sp);
   const data = await fetchPrepassCreativeAnalysis(params);
-  return <PrepassCreativeAnalysisClient data={data} />;
+  return <PrepassCreativeAnalysisClient data={prepassDisplayData(data)} />;
 }

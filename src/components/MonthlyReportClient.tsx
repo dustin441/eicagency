@@ -1,5 +1,6 @@
 'use client';
 
+import { prepassText } from '@/lib/prepass-labels';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -132,7 +133,7 @@ function MonthlyReadoutCard({ readout: r }: { readout: MonthlyReadout }) {
   const segments: { key: 'smb' | 'abm' | 'fd360'; label: string; headerClass: string; textClass: string; dotClass: string }[] = [
     { key: 'smb',   label: 'SMB',   headerClass: 'bg-brand-forest/5 border-brand-forest/10',  textClass: 'text-brand-forest',  dotClass: 'bg-brand-forest' },
     { key: 'abm',   label: 'ABM',   headerClass: 'bg-blue-50 border-blue-100',                textClass: 'text-blue-700',      dotClass: 'bg-blue-500' },
-    { key: 'fd360', label: 'FD360', headerClass: 'bg-purple-50 border-purple-100',            textClass: 'text-purple-700',    dotClass: 'bg-purple-500' },
+    { key: 'fd360', label: 'Compliance', headerClass: 'bg-purple-50 border-purple-100',            textClass: 'text-purple-700',    dotClass: 'bg-purple-500' },
   ];
 
   return (
@@ -239,7 +240,7 @@ const FOCUS_OPTIONS = [
   { value: 'all',   label: 'All Segments' },
   { value: 'SMB',   label: 'SMB' },
   { value: 'ABM',   label: 'ABM' },
-  { value: 'FD360', label: 'FD360' },
+  { value: 'FD360', label: 'Compliance' },
 ];
 
 function FocusFilter({ currentFocus }: { currentFocus: string }) {
@@ -505,7 +506,7 @@ function CampaignTable({ campaigns, showFocus }: { campaigns: MonthlyReportStats
                   {showFocus && (
                     <td className="px-6 py-4">
                       <span className={cn('text-xs font-bold px-2.5 py-1 rounded-full border', FOCUS_COLORS[c.focus] ?? 'bg-gray-100 text-gray-600 border-gray-200')}>
-                        {c.focus}
+                        {prepassText(c.focus)}
                       </span>
                     </td>
                   )}
@@ -568,7 +569,7 @@ export default function MonthlyReportClient({
     },
   ];
 
-  const focusLabel = d.focus === 'all' ? 'All Segments' : d.focus;
+  const focusLabel = d.focus === 'all' ? 'All Segments' : prepassText(d.focus);
   const showSegmentTable = d.focus === 'all';
 
   return (
@@ -613,10 +614,10 @@ export default function MonthlyReportClient({
       {/* Segment Breakdown — only when showing all segments */}
       {showSegmentTable && (
         <ChannelTable
-          initialChannels={d.focusRows}
+          initialChannels={d.focusRows.map((r) => ({ ...r, name: prepassText(r.name) }))}
           firstColumnLabel="Segment"
           title="Segment Breakdown"
-          subtitle="SMB · ABM · FD360 · Badges show change vs. prior month"
+          subtitle="SMB · ABM · Compliance · Badges show change vs. prior month"
         />
       )}
 

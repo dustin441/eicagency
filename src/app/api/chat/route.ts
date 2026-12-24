@@ -1,3 +1,4 @@
+import { prepassText } from '@/lib/prepass-labels';
 import { streamText, tool, convertToModelMessages, stepCountIs } from 'ai';
 import { anthropic } from '@ai-sdk/anthropic';
 import { z } from 'zod';
@@ -26,6 +27,16 @@ const dateRangeSchema = {
     'Convenience shorthand: look back N days from today. Only use when the user gives a relative duration and no explicit startDate is needed.',
   ),
 };
+
+// People see "Compliance"; the data still calls that segment FD360.
+const segmentCode = (focus?: string) => (focus === 'Compliance' ? 'FD360' : focus);
+
+// Only the segment is relabelled. Campaign and ad names stay as they are on the ad platforms.
+function forChat<T>(result: T): T {
+  if (Array.isArray(result)) return result.map((row) => forChat(row)) as T;
+  if (!result || typeof result !== 'object' || !('focus' in result) || typeof result.focus !== 'string') return result;
+  return { ...result, focus: prepassText(result.focus) };
+}
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -56,7 +67,7 @@ export async function POST(request: Request) {
 PrePass runs three audience segments:
 - SMB: Small/medium fleet operators — configurable monthly budget
 - ABM: Account-based marketing for enterprise fleets — configurable monthly budget
-- FD360: FuelDash 360 product campaigns — configurable monthly budget
+- Compliance: Compliance campaigns — configurable monthly budget. This segment used to be called FD360: if a user says FD360, treat it as Compliance, and write Compliance, not FD360. Campaign and ad names are the exception: quote them exactly as they are, even when they contain FD360.
 
 ## Data context
 - Google drives full-funnel conversion (MQL → SQL → Closed Won). Cost/Won is the north star.
@@ -125,64 +136,64 @@ For complex questions, chain tools in a single turn: e.g. for "Q2 ABM performanc
       getSegmentSummary: tool({
         description: 'Get aggregate performance KPIs for a segment or all segments over any time period — total spend, leads, MQLs, SQLs, Closed Won, CPL, Cost/MQL, Cost/Won, CTR, CPC. Use for high-level questions like "how did SMB do in Q2?" or "what was total spend last month?"',
         inputSchema: z.object({
-          focus: z.enum(['ABM', 'SMB', 'FD360', 'all']).optional().describe('Segment. Default: all'),
+          focus: z.enum(['ABM', 'SMB', 'Compliance', 'all']).optional().describe('Segment. Default: all'),
           platform: z.enum(['Google', 'Meta', 'all']).optional().describe('Platform. Default: all'),
           ...dateRangeSchema,
         }),
         execute: async ({ focus, platform, startDate, endDate, days }) =>
-          fetchChatSegmentSummary(focus ?? 'all', platform ?? 'all', startDate, endDate, days),
+          forChat(await fetchChatSegmentSummary(segmentCode(focus) ?? 'all', platform ?? 'all', startDate, endDate, days)),
       }),
 
       getCampaignPerformance: tool({
         description: 'Get campaign-level marketing performance with full funnel metrics (spend, leads, MQLs, SQLs, Closed Won, Cost/MQL, Cost/SQL, Cost/Won) for any time period. Use to identify top/bottom campaigns and funnel efficiency. Results are unlimited — no row cap.',
         inputSchema: z.object({
-          focus: z.enum(['ABM', 'SMB', 'FD360', 'all']).optional().describe('Segment. Default: all'),
+          focus: z.enum(['ABM', 'SMB', 'Compliance', 'all']).optional().describe('Segment. Default: all'),
           platform: z.enum(['Google', 'Meta', 'all']).optional().describe('Platform. Default: all'),
           ...dateRangeSchema,
         }),
         execute: async ({ focus, platform, startDate, endDate, days }) =>
-          fetchChatCampaignPerformance(focus ?? 'all', platform ?? 'all', startDate, endDate, days),
+          forChat(await fetchChatCampaignPerformance(segmentCode(focus) ?? 'all', platform ?? 'all', startDate, endDate, days)),
       }),
 
       getSpendTrend: tool({
         description: 'Get daily spend and metric breakdown over a time period for trend charting. Use when asked about trends, time-series, "how has spend changed", "day by day", "chart spend", "trending". Returns one data point per day — renders as an interactive chart in the UI.',
         inputSchema: z.object({
-          focus: z.enum(['ABM', 'SMB', 'FD360', 'all']).optional().describe('Segment. Default: all'),
+          focus: z.enum(['ABM', 'SMB', 'Compliance', 'all']).optional().describe('Segment. Default: all'),
           platform: z.enum(['Google', 'Meta', 'all']).optional().describe('Platform. Default: all'),
           ...dateRangeSchema,
         }),
         execute: async ({ focus, platform, startDate, endDate, days }) =>
-          fetchChatSpendTrend(focus ?? 'all', platform ?? 'all', startDate, endDate, days),
+          forChat(await fetchChatSpendTrend(segmentCode(focus) ?? 'all', platform ?? 'all', startDate, endDate, days)),
       }),
 
       getMetaCreativePerformance: tool({
         description: 'Get Meta (Facebook/Instagram) ad creative performance ranked by CPL. Returns ad images, video URLs, headlines, primary copy, and metrics. Use for any question about Meta ads or creatives.',
         inputSchema: z.object({
-          focus: z.enum(['ABM', 'SMB', 'FD360', 'all']).optional().describe('Segment filter. Default: all'),
+          focus: z.enum(['ABM', 'SMB', 'Compliance', 'all']).optional().describe('Segment filter. Default: all'),
           limit: z.number().optional().describe('Top N creatives. Default: 5, max 20'),
           ...dateRangeSchema,
         }),
         execute: async ({ focus, startDate, endDate, days, limit }) =>
-          fetchChatMetaCreatives(focus ?? 'all', startDate, endDate, days, limit ?? 5),
+          forChat(await fetchChatMetaCreatives(segmentCode(focus) ?? 'all', startDate, endDate, days, limit ?? 5)),
       }),
 
       getGoogleCreativePerformance: tool({
         description: 'Get Google search ad creative performance — headlines, descriptions, and metrics ranked by results. Use for any question about Google search ads or copy.',
         inputSchema: z.object({
-          focus: z.enum(['ABM', 'SMB', 'FD360', 'all']).optional().describe('Segment filter. Default: all'),
+          focus: z.enum(['ABM', 'SMB', 'Compliance', 'all']).optional().describe('Segment filter. Default: all'),
           limit: z.number().optional().describe('Top N ads. Default: 5, max 20'),
           ...dateRangeSchema,
         }),
         execute: async ({ focus, startDate, endDate, days, limit }) =>
-          fetchChatGoogleCreatives(focus ?? 'all', startDate, endDate, days, limit ?? 5),
+          forChat(await fetchChatGoogleCreatives(segmentCode(focus) ?? 'all', startDate, endDate, days, limit ?? 5)),
       }),
 
       getBudgetPacing: tool({
         description: 'Get current-month budget pacing for PrePass segments — shows MTD spend vs monthly budget by platform. Always uses the current calendar month regardless of any date filter.',
         inputSchema: z.object({
-          focus: z.enum(['ABM', 'SMB', 'FD360']).optional().describe('Specific segment (omit for all three)'),
+          focus: z.enum(['ABM', 'SMB', 'Compliance']).optional().describe('Specific segment (omit for all three)'),
         }),
-        execute: async ({ focus }) => fetchChatBudgetPacing(focus),
+        execute: async ({ focus }) => forChat(await fetchChatBudgetPacing(segmentCode(focus))),
       }),
     },
   });

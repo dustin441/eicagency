@@ -6,7 +6,7 @@ const pct = (n: number, d: number) => (d > 0 ? `${Math.round((100 * n) / d)}%` :
 
 // FD360 leads move into HubSpot, so MQL, SQL and won are not visible. Cost per lead is the main number.
 // Quality is read from Marketo's own Disqualified status, using only leads at least 14 days old so each had time to be reviewed.
-export default function PrepassFd360Quality({ q, spend, compQ, compSpend }: { q: Fd360Quality | null; spend: number; compQ?: Fd360Quality | null; compSpend?: number }) {
+export default function PrepassComplianceQuality({ q, spend, compQ, compSpend }: { q: Fd360Quality | null; spend: number; compQ?: Fd360Quality | null; compSpend?: number }) {
   if (!q || q.leads === 0) return null;
   const cpl = q.leads > 0 && spend > 0 ? spend / q.leads : null;
   const rate = q.matured_leads >= 10 ? 1 - q.matured_disqualified / q.matured_leads : null;
@@ -21,9 +21,9 @@ export default function PrepassFd360Quality({ q, spend, compQ, compSpend }: { q:
   ];
   return (
     <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
-      <h2 className="text-lg font-semibold text-gray-950">FD360 lead quality</h2>
+      <h2 className="text-lg font-semibold text-gray-950">Compliance lead quality</h2>
       <p className="mt-1 max-w-3xl text-sm leading-6 text-gray-500">
-        FD360 leads are passed to HubSpot, so MQL, SQL and closed won are not visible here. Cost per lead is the main number. Quality comes from Marketo&apos;s own Disqualified status, so it is the best read on lead quality we have.
+        Compliance leads are passed to HubSpot, so MQL, SQL and closed won are not visible here. Cost per lead is the main number. Quality comes from Marketo&apos;s own Disqualified status, so it is the best read on lead quality we have.
       </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {tiles.map((t) => (

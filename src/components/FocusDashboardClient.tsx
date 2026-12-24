@@ -39,7 +39,7 @@ function fmtDateRange(start: string, end: string) {
 const FOCUS_LABELS: Record<string, string> = {
   SMB: 'SMB Segments',
   ABM: 'ABM Focus',
-  FD360: 'FD360 Campaigns',
+  FD360: 'Compliance Campaigns',
 };
 
 // ─── Budget Pacing Bar ────────────────────────────────────────────────────────

@@ -19,7 +19,7 @@ import type { PrepassCreativeAnalysis, PrepassCreativeFocusBlock, PrepassFocusAi
 const FOCUS_LABELS: Record<string, string> = {
   SMB: 'SMB Segments',
   ABM: 'ABM Focus',
-  FD360: 'FD360 Campaigns',
+  FD360: 'Compliance Campaigns',
 };
 
 const FOCUS_DESCRIPTIONS: Record<string, string> = {
@@ -281,7 +281,7 @@ export default function PrepassCreativeAnalysisClient({ data }: { data: PrepassC
       <div className="space-y-4">
         <div>
           <h1 className="text-3xl font-bold text-brand-dark tracking-tight">Ad Analysis</h1>
-          <p className="text-gray-500 mt-1">Creative-level performance across SMB, ABM &amp; FD360 — each ad shown once, aggregated across ad sets and campaigns</p>
+          <p className="text-gray-500 mt-1">Creative-level performance across SMB, ABM &amp; Compliance — each ad shown once, aggregated across ad sets and campaigns</p>
         </div>
 
         <FilterBar showFocus={false} showChannel={false} />

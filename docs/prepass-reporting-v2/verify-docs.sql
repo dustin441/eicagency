@@ -78,3 +78,8 @@ select to_regclass('mk.person_id_final') is not null as merge_map_exists,
        to_regprocedure('public.prepass_check_mirror_completeness()') is not null as completeness_check_exists,
        exists (select 1 from cron.job where jobname = 'prepass-mirror-completeness-check' and active) as completeness_check_scheduled,
        not exists (select 1 from pg_depend d join pg_rewrite r on r.oid = d.objid where to_regclass('mk.mv_person_assign_prev_20261216') is not null and d.refobjid = to_regclass('mk.mv_person_assign_prev_20261216') and r.ev_class <> d.refobjid and r.ev_class not in (coalesce(to_regclass('mk.mv_ad_unidentified_prev'), 0::regclass), coalesce(to_regclass('mk.mv_ad_unidentified_prev_20261216'), 0::regclass))) as only_old_copies_read_prev;
+
+-- 16. Campaign rows add up to segment spend (docs: decisions-and-lessons 12-24). Every row true.
+with r as (select s, public.prepass_segment_report(s, '2026-12-01', '2026-12-10') j from unnest(array['SMB','ABM','FD360']) s)
+select s, abs((j->>'segment_spend')::numeric - (select coalesce(sum((x->>'spend')::numeric), 0) from jsonb_array_elements(j->'campaigns') x where x->>'campaign_segment' = s)) <= 5 as rows_add_up
+from r;

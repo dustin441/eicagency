@@ -1,3 +1,4 @@
+import { BRANDS } from '@/services/barbri-brand-core';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/utils/supabase/server';
 import {
@@ -39,6 +40,7 @@ export type AccessContext = {
 };
 
 const CLIENT_DEFAULTS: Record<string, string> = {
+  ...Object.fromEntries(BRANDS.map(brand => [brand.id, `/dashboard/${brand.id}`])),
   kang: '/dashboard/kang',
   spartaco: '/dashboard/spartaco/leads',
   nsi: '/dashboard/nsi',

@@ -42,3 +42,25 @@ test('fails the dashboard request on budget query errors rather than displaying 
   });
   await assert.rejects(fetchAuritDashboardData(params), /Failed to fetch Aurit monthly budgets: budget query failed/);
 });
+
+test('filters retired diagnostics from published readout before returning client data', async t => {
+  process.env.SPARTACO_SUPABASE_URL = 'https://readout-test.invalid';
+  process.env.SPARTACO_SUPABASE_SERVICE_ROLE_KEY = 'test-key';
+  t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+    const isReadout = new URL(String(input)).pathname.endsWith('/aurit_weekly_readout');
+    const rows = isReadout ? [{
+      period_start: '2026-09-01', period_end: '2026-09-07',
+      overall_story: 'Completed form fills improved. Form starts increased. Because fills exceeded starts, check tracking. CPL decreased.',
+      wins: ['Completed submissions increased.'], opportunities: ['Form starts are unreliable.', 'Review completed-lead quality.'],
+      accomplishments: [], focus_next_week: ['Check Consultation Form Started.'],
+      execution_context: ['Start-to-fill rate is diagnostic.'],
+    }] : [];
+    return new Response(JSON.stringify(rows), { headers: { 'Content-Type': 'application/json' } });
+  });
+  const data = await fetchAuritDashboardData(params);
+  assert.equal(data.weeklyReadout?.overallStory, 'Completed form fills improved. CPL decreased.');
+  assert.deepEqual(data.weeklyReadout?.opportunities, ['Review completed-lead quality.']);
+  assert.deepEqual(data.weeklyReadout?.focusNextWeek, []);
+  assert.deepEqual(data.weeklyReadout?.executionContext, []);
+  assert.doesNotMatch(JSON.stringify(data.weeklyReadout), /starts|form started|start.to.fill/i);
+});

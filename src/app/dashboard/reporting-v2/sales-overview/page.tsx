@@ -106,11 +106,12 @@ export default async function PrepassSalesOverviewPage({
         <PrepassSalesOverviewClient
           data={result.data}
           yoy={yoy}
+          charts={<PrepassCostPerWinPanel yoy={yoy} view="chart" />}
           journey={<PrepassStageJourneyPanel data={stageJourney} />}
           afterYoy={
             <>
               <DetailGroup title="Detail: traffic, spend and cost per win">
-                <PrepassCostPerWinPanel yoy={yoy} />
+                <PrepassCostPerWinPanel yoy={yoy} view="table" />
                 <Suspense fallback={<Loading what="spend and enrollment" />}><SpendSection start={params.start} end={params.end} /></Suspense>
               </DetailGroup>
               <DetailGroup title="Detail: how people convert and why deals are lost">

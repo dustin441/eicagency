@@ -152,8 +152,8 @@ begin
                  'meta_forms', case when coalesce(a.cseg, sp.segment) = p_segment then ml.meta_forms end, 'meta_found', case when coalesce(a.cseg, sp.segment) = p_segment then ml.meta_found end) as row
         from agg a full join (select * from sp where segment = p_segment) sp on sp.label = a.label
         left join ml on ml.label = coalesce(a.label, sp.label)
-        where coalesce(a.leads, 0) + coalesce(a.e_mql, 0) + coalesce(a.e_sql, 0) + coalesce(a.e_won, 0) > 0 or coalesce(sp.spend, 0) > 100
-        limit 60) q),
+        where coalesce(a.leads, 0) + coalesce(a.e_mql, 0) + coalesce(a.e_sql, 0) + coalesce(a.e_won, 0) > 0 or coalesce(sp.spend, 0) > 0
+        limit 300) q),
     'channels', (select coalesce(jsonb_agg(row order by (row->>'leads')::int desc), '[]'::jsonb) from (
         select jsonb_build_object('channel', coalesce(s.channel, 'unattributed'),
                  'leads', count(*) filter (where s.created_at >= p_start and s.created_at < v_end),

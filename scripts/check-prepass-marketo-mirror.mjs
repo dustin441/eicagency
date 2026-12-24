@@ -5,7 +5,10 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf
 const page = read('src/app/dashboard/marketo-mirror/page.tsx');
 const hub = read('src/app/dashboard/reporting-v2/page.tsx');
 const shell = read('src/components/ReportingV2Shell.tsx');
-const component = read('src/components/ReportingV2Comparison.tsx');
+const component = read('src/components/PrepassSegmentReport.tsx');
+const reconciliation = read('src/app/dashboard/reporting-v2/reconciliation/page.tsx');
+const segmentService = read('src/services/prepass-segment-report.ts');
+const compliance = read('src/app/dashboard/reporting-v2/compliance/page.tsx');
 const analytics = read('src/services/analytics.ts');
 const layout = read('src/app/dashboard/layout.tsx');
 const migration = read('supabase/prepass_marketo_mirror.sql');
@@ -17,11 +20,18 @@ assert.match(page, /requireClientAccess\('prepass'\)/, 'legacy comparison route 
 assert.match(page, /await searchParams/, 'Next 16 searchParams must be awaited');
 assert.match(page, /\/dashboard\/reporting-v2\/reconciliation/, 'legacy mirror URL must redirect into Reporting v2');
 assert.match(hub, /requireClientAccess\('prepass'\)/, 'Reporting v2 hub must enforce PrePass access');
-assert.match(analytics, /fetchPrepassMarketoMirrorComparison/, 'analytics service must own mirror queries');
-assert.match(analytics, /prepass_marketo_mirror_comparison/, 'stage comparison RPC is required');
-assert.match(analytics, /prepass_marketo_focus_comparison/, 'focus comparison RPC is required');
-assert.match(shell, /Comparison only, no cutover/, 'UI must state comparison-only status');
-assert.match(component, /Paid, focus unmapped/, 'UI must expose paid-unmapped outcomes');
+assert.match(segmentService, /fetchPrepassSegmentReport/, 'segment service must own live report queries');
+assert.match(segmentService, /rpc\('prepass_segment_report'/, 'live segment report RPC is required');
+assert.match(segmentService, /rpc\('prepass_segment_media'/, 'live segment media RPC is required');
+// Reporting v2 is now the live segment report, not the retired comparison-only screen.
+assert.match(shell, /\/dashboard\/reporting-v2\/reconciliation/, 'live shell must keep reconciliation reachable');
+assert.match(reconciliation, /requireClientAccess\('prepass'\)/, 'reconciliation must enforce PrePass access');
+assert.match(reconciliation, /SegmentReconciliation/, 'reconciliation must render platform-versus-Marketo evidence');
+assert.match(component, /Spend not yet assigned to a segment/, 'UI must expose unmapped campaign spend');
+assert.match(component, /unidentified\?\.totals/, 'overview must retain unidentified paid outcomes');
+assert.match(segmentService, /prepass_unidentified_ads/, 'unidentified paid outcomes must have a reporting source');
+assert.match(compliance, /requireClientAccess\('prepass'\)/, 'renamed segment page must enforce PrePass access');
+assert.match(compliance, /fetchPrepassSegmentReport\('FD360'/, 'Compliance display label must retain FD360 report identity');
 assert.match(layout, /\/dashboard\/reporting-v2/, 'PrePass navigation must include one Reporting v2 hub');
 assert.doesNotMatch(layout, /name:\s*'Marketo Mirror QA'/, 'left navigation must not keep a separate mirror QA item');
 assert.match(migration, /revoke all on public\.prepass_marketo_mirror_runs from service_role/i, 'upgrade must remove legacy direct run-table write grants');

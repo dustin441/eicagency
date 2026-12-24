@@ -83,3 +83,7 @@ select to_regclass('mk.person_id_final') is not null as merge_map_exists,
 with r as (select s, public.prepass_segment_report(s, '2026-12-01', '2026-12-10') j from unnest(array['SMB','ABM','FD360']) s)
 select s, abs((j->>'segment_spend')::numeric - (select coalesce(sum((x->>'spend')::numeric), 0) from jsonb_array_elements(j->'campaigns') x where x->>'campaign_segment' = s)) <= 5 as rows_add_up
 from r;
+
+-- 17. Sales Overview results are precomputed (docs: decisions-and-lessons 12-24). All true.
+select to_regprocedure('public.prepass_sales_report(text,date,date)') is not null as report_function_exists,
+       exists (select 1 from cron.job where jobname = 'prepass-sales-report-warm' and active) as warm_job_scheduled;

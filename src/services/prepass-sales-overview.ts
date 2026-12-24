@@ -2,19 +2,24 @@ import { unstable_cache } from 'next/cache';
 import { createServerSupabaseClient } from '@/lib/supabase-server';
 
 /**
- * The Marketo summaries only change once a night, so each database call is cached for an hour per date range.
- * A failed call throws inside the cache so an error is never stored; callers still get { data, error } as before.
+ * Results are precomputed in the database (`prepass_sales_report`, supabase/prepass_sales_report_cache.sql), so preset
+ * date ranges return in milliseconds. Other ranges are computed once and kept until the data changes.
+ * If that function is not installed, the report functions are called directly, as before.
+ * A failed call throws inside the cache so an error is never stored; callers still get { data, error }.
  */
 const rpcCache = unstable_cache(
   async (fn: string, start: string, end: string) => {
-    const { data, error } = await createServerSupabaseClient().rpc(fn, { p_start: start, p_end: end });
+    const supabase = createServerSupabaseClient();
+    let { data, error } = await supabase.rpc('prepass_sales_report', { p_fn: fn, p_start: start, p_end: end });
+    if (error?.code === 'PGRST202') ({ data, error } = await supabase.rpc(fn, { p_start: start, p_end: end }));
     if (error || data == null) throw new Error(error?.message ?? 'empty result');
     return data as unknown;
   },
   // v2 (2026-12-04): drops results cached while a same-named summary function had replaced prepass_enrollment_tracking.
   // v3 (2026-12-07): prepass_sales_overview now also returns `imports`.
-  ['prepass-sales-overview-rpc-v3'],
-  { revalidate: 3600, tags: ['prepass-sales-overview'] },
+  // v4 (2026-12-24): reads the precomputed results.
+  ['prepass-sales-overview-rpc-v4'],
+  { revalidate: 900, tags: ['prepass-sales-overview'] },
 );
 
 async function cachedRpc(fn: string, start: string, end: string): Promise<{ data: unknown; error: Error | null }> {

@@ -35,7 +35,8 @@ function sum(rows: MonthRow[]) {
   return rows.reduce((t, r) => ({ spend: t.spend + r.spend, wins: t.wins + r.wins, paidWins: t.paidWins + r.paidWins }), { spend: 0, wins: 0, paidWins: 0 });
 }
 
-export default function PrepassCostPerWinPanel({ yoy }: { yoy: SalesYoYData | null }) {
+/** `chart` is the monthly line chart shown on the page; `table` is the same-months comparison kept in the detail section. */
+export default function PrepassCostPerWinPanel({ yoy, view }: { yoy: SalesYoYData | null; view: 'chart' | 'table' }) {
   if (!yoy) return null;
   const months = buildMonths(yoy);
   if (months.length === 0) return null;
@@ -60,12 +61,12 @@ export default function PrepassCostPerWinPanel({ yoy }: { yoy: SalesYoYData | nu
 
   return (
     <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
-      <h2 className="text-lg font-semibold text-gray-950">Ad spend per closed-won, as a range</h2>
+      <h2 className="text-lg font-semibold text-gray-950">{view === 'chart' ? 'Ad spend per closed-won, as a range' : 'Ad spend per closed-won, same months in two years'}</h2>
       <p className="mt-1 max-w-3xl text-sm leading-6 text-gray-500">
         Most closed-won comes from enrollment, and enrollment cannot be traced back to an ad. So there are two honest numbers. The low one counts every win as if ads drove it. The high one counts only wins we can trace to an ad: paid-channel people, Meta lead forms, Google calls and enrollment tracking. The true cost sits between them, and better tracking moves the high number down.
       </p>
 
-      {pairs.length > 0 && floorCur != null && tracedCur != null && (
+      {view === 'table' && pairs.length > 0 && floorCur != null && tracedCur != null && (
         <div className="mt-4 overflow-x-auto rounded-xl border border-gray-100">
           <table className="min-w-full divide-y divide-gray-100">
             <thead className="bg-gray-50">
@@ -105,13 +106,17 @@ export default function PrepassCostPerWinPanel({ yoy }: { yoy: SalesYoYData | nu
         </div>
       )}
 
+      {view === 'table' && (
       <p className="mt-3 text-sm leading-6 text-gray-700">
         {pairs.length > 0 && floorPrev != null && floorCur != null
           ? `Spend moved ${chg(cur.spend, prev.spend)} while all closed-won moved ${chg(cur.wins, prev.wins)}, so on this measure the cost per win is ${floorCur > floorPrev ? 'up' : 'down'} ${Math.abs(Math.round((100 * (floorCur - floorPrev)) / floorPrev))}% year over year. `
           : ''}
         The business is winning more customers. Whether ads deserve the credit cannot be proven until more of enrollment is tracked.
       </p>
+      )}
 
+      {view === 'chart' && (
+      <>
       <div className="mt-4 h-72 w-full min-w-0">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={series} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
@@ -128,6 +133,8 @@ export default function PrepassCostPerWinPanel({ yoy }: { yoy: SalesYoYData | nu
       <p className="mt-2 text-xs text-gray-500">
         Each month is people created that month, with wins counted within 60 days, against Meta plus Google spend that month. The high-end line has gaps in months where Marketo holds too few closed-won dates for paid leads to be reliable.
       </p>
+      </>
+      )}
     </section>
   );
 }

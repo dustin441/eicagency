@@ -314,10 +314,10 @@ export default function DashboardClient({ initialData: d, weeklyReadout }: Dashb
             )}
           </div>
 
-          {/* FD360 */}
+          {/* Compliance (FD360 in the data) */}
           <div className="rounded-3xl border border-gray-100 overflow-hidden">
             <div className="px-5 py-3 bg-purple-50 border-b border-purple-100 flex items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-widest text-purple-700">FD360</span>
+              <span className="text-xs font-bold uppercase tracking-widest text-purple-700">Compliance</span>
               <span className="text-xs text-gray-400">· MQL Focus</span>
             </div>
             {weeklyReadout.wins.fd360.length > 0 && (

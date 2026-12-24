@@ -561,7 +561,7 @@ function FilterBarInner({
               { value: 'all',   label: 'All Segments' },
               { value: 'SMB',   label: 'SMB'          },
               { value: 'ABM',   label: 'ABM'          },
-              { value: 'FD360', label: 'FD360'        },
+              { value: 'FD360', label: 'Compliance'   },
             ]}
             onChange={handleFocus}
           />

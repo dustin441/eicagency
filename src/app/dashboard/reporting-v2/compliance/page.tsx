@@ -8,10 +8,10 @@ import { BudgetPacing } from '@/components/FocusDashboardClient';
 import { createClient } from '@/utils/supabase/server';
 import { updatePrepassBudget } from '../../actions';
 import { paramsFromSearch } from '@/services/analytics';
-import PrepassFd360Quality from '@/components/PrepassFd360Quality';
+import PrepassComplianceQuality from '@/components/PrepassComplianceQuality';
 import { fetchPrepassFd360Quality, fetchPrepassSegmentBudget, fetchPrepassSegmentExtras, fetchPrepassSegmentMedia, fetchPrepassSegmentReport } from '@/services/prepass-segment-report';
 
-export default async function ReportingV2Fd360Page({
+export default async function ReportingV2CompliancePage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
@@ -35,12 +35,12 @@ export default async function ReportingV2Fd360Page({
   ]);
   const view = sp.view === 'cohort' ? 'cohort' : 'events';
   return (
-    <ReportingV2Shell title="FD360 + Compliance" description="FD360 and Compliance campaigns: spend, leads and MQLs from Marketo. Their sales close in HubSpot, not Marketo, so judge them on leads, MQLs and lead quality.">
+    <ReportingV2Shell title="Compliance" description="Compliance campaigns: spend, leads and MQLs from Marketo. Their sales close in HubSpot, not Marketo, so judge them on leads, MQLs and lead quality.">
       <FilterBar showChannel={false} />
       {budget && budget.budget > 0 && <BudgetPacing d={budget} isAdmin={isAdmin} updateBudget={updatePrepassBudget} />}
-      {data && <PrepassFd360Quality q={quality} spend={data.segment_spend} compQ={compQuality} compSpend={comp?.segment_spend} />}
+      {data && <PrepassComplianceQuality q={quality} spend={data.segment_spend} compQ={compQuality} compSpend={comp?.segment_spend} />}
       {data ? (
-        <SegmentTab data={data} comp={comp} extras={extras} compExtras={compExtras} media={media} view={view} basePath="/dashboard/reporting-v2/fd360" search={sp} />
+        <SegmentTab data={data} comp={comp} extras={extras} compExtras={compExtras} media={media} view={view} basePath="/dashboard/reporting-v2/compliance" search={sp} />
       ) : (
         <section className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">This segment report is not available right now. Existing PrePass reports are unaffected.</section>
       )}

@@ -1,3 +1,4 @@
+import { prepassDisplayData } from '@/lib/prepass-labels';
 import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import ReportingV2Shell from '@/components/ReportingV2Shell';
@@ -99,7 +100,7 @@ export default async function PrepassSalesOverviewPage({
       title="Sales Overview"
       description="Leads, MQLs, SQLs and closed-won from Marketo, and which sources and campaigns they came from. Paid ads are one of several sources."
     >
-      <PrepassSalesReadoutCard readout={readout} notes={notes} canEdit={canEdit} />
+      <PrepassSalesReadoutCard readout={prepassDisplayData(readout)} notes={prepassDisplayData(notes)} canEdit={canEdit} />
       <FilterBar showChannel={false} showCompare={false} />
       {result.available ? (
         <PrepassSalesOverviewClient

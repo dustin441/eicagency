@@ -19,7 +19,7 @@ export default async function ReportingV2OverviewPage({
     fetchPrepassUnidentifiedAds(params.start, params.end),
   ]);
   return (
-    <ReportingV2Shell title="Overview" description="SMB, ABM and FD360 side by side, from the Marketo mirror, with each person counted once.">
+    <ReportingV2Shell title="Overview" description="SMB, ABM and Compliance side by side, from the Marketo mirror, with each person counted once.">
       <FilterBar showChannel={false} showCompare={false} />
       <SegmentOverview reports={{ SMB: smb, ABM: abm, FD360: fd360 }} unidentified={unidentified} base="/dashboard/reporting-v2" />
     </ReportingV2Shell>

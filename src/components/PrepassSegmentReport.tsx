@@ -1,3 +1,4 @@
+import { prepassText } from '@/lib/prepass-labels';
 import Link from 'next/link';
 import { cn, fmtNumber } from '@/lib/utils';
 import { classifyAbmCampaignType } from '@/services/prepass-platform-normalization';
@@ -6,11 +7,12 @@ import type { Fleet100Group, Fleet100Summary, SegmentCampaignRow, SegmentChannel
 
 /** FD360 and Compliance sales close in HubSpot, not Marketo, so these campaigns are judged on leads and MQLs. */
 const SALES_IN_HUBSPOT: SegmentName[] = ['FD360'];
-export const segmentDisplayName = (s: SegmentName) => (s === 'FD360' ? 'FD360 + Compliance' : s);
+export const segmentDisplayName = (s: SegmentName) => (s === 'FD360' ? 'Compliance' : s);
+const segmentPath = (s: SegmentName) => (s === 'FD360' ? 'compliance' : s.toLowerCase());
 const FLEET_GROUP_LABEL: Record<Fleet100Group, string> = {
   SMB: 'SMB campaigns',
   ABM: 'ABM campaigns',
-  FD360: 'FD360 + Compliance campaigns',
+  FD360: 'Compliance campaigns',
   ADS_UNIDENTIFIED: 'ads we cannot tie to a campaign',
   NOT_FROM_ADS: 'not from ads (outbound, events, organic, imports)',
 };
@@ -290,7 +292,7 @@ export function SegmentTab({ data, comp, extras, compExtras, media, view, basePa
                   <tr key={c.label}>
                     <Td left strong>
                       {c.label}
-                      {!own && c.campaign_segment && <span className="ml-2 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">from a {c.campaign_segment} campaign</span>}
+                      {!own && c.campaign_segment && <span className="ml-2 rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">from a {prepassText(c.campaign_segment)} campaign</span>}
                     </Td>
                     <Td>{own ? money(c.spend) : '—'}</Td><Td>{own && mediaByLabel.has(c.label) ? fmtNumber(mediaByLabel.get(c.label)!.clicks) : '—'}</Td><Td>{own && mediaByLabel.has(c.label) ? fmtNumber(mediaByLabel.get(c.label)!.impressions) : '—'}</Td><Td>{fmtNumber(c.leads)}</Td><Td>{own ? per(c.spend, c.leads) : '—'}</Td><Td>{fmtNumber(m.mql)}</Td><Td>{fmtNumber(m.sql)}</Td><Td>{fmtNumber(m.won)}</Td>
                     <Td>{own ? per(c.spend, m.mql) : '—'}</Td><Td>{own ? per(c.spend, m.won) : '—'}</Td>
@@ -323,7 +325,7 @@ export function SegmentTab({ data, comp, extras, compExtras, media, view, basePa
                 {media.products.filter((p) => p.spend > 0 || p.leads > 0 || p.e_won > 0).map((p) => {
                   const m = pick(p, view);
                   return (
-                    <tr key={p.product}><Td left strong>{p.product}</Td><Td>{money(p.spend)}</Td><Td>{fmtNumber(p.clicks)}</Td><Td>{fmtNumber(p.leads)}</Td><Td>{fmtNumber(m.mql)}</Td><Td>{fmtNumber(m.sql)}</Td><Td>{fmtNumber(m.won)}</Td><Td>{per(p.spend, m.mql)}</Td><Td>{per(p.spend, m.won)}</Td></tr>
+                    <tr key={p.product}><Td left strong>{prepassText(p.product)}</Td><Td>{money(p.spend)}</Td><Td>{fmtNumber(p.clicks)}</Td><Td>{fmtNumber(p.leads)}</Td><Td>{fmtNumber(m.mql)}</Td><Td>{fmtNumber(m.sql)}</Td><Td>{fmtNumber(m.won)}</Td><Td>{per(p.spend, m.mql)}</Td><Td>{per(p.spend, m.won)}</Td></tr>
                   );
                 })}
               </tbody>
@@ -419,7 +421,7 @@ export function SegmentTab({ data, comp, extras, compExtras, media, view, basePa
       <details className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
         <summary className="cursor-pointer text-lg font-semibold text-gray-950">How this is counted</summary>
         <div className="mt-3 space-y-2 text-sm leading-6 text-gray-600">
-          <p>Each person is counted once, in one segment: the segment of the campaign that brought them in (SMB, ABM, or FD360 + Compliance), whatever their fleet size. Leads with a fleet of 100 or more vehicles are reported separately on the ABM tab, wherever they came from. Campaigns are tied to their segment by campaign ID first, then by name or UTM text, using a campaign map that can be corrected.</p>
+          <p>Each person is counted once, in one segment: the segment of the campaign that brought them in (SMB, ABM, or Compliance), whatever their fleet size. Leads with a fleet of 100 or more vehicles are reported separately on the ABM tab, wherever they came from. Campaigns are tied to their segment by campaign ID first, then by name or UTM text, using a campaign map that can be corrected.</p>
           <p>Wins come from Marketo closed-won dates. A person with a campaign tag keeps it. A person with no tag is credited to the Meta lead form they submitted (found in Marketo by email), then to the enrollment they started, then to the Google ad campaign of their first phone call (if they had not won yet or won within 60 days after that call), and last to the Google campaign of their ad click ID. Nobody is credited twice. The note under Closed won shows how many wins were credited each way.</p>
           <p>Meta &quot;leads&quot; on website campaigns are page events, not form fills, which is why they are shown separately from lead-form leads in Platform against Marketo.</p>
         </div>
@@ -454,7 +456,7 @@ export function SegmentOverview({ reports, base, unidentified }: { reports: Part
                 if (!r) return <tr key={s}><Td left strong>{segmentDisplayName(s)}</Td><Td>—</Td><Td>—</Td><Td>—</Td><Td>—</Td><Td>—</Td><Td>—</Td><Td>—</Td></tr>;
                 return (
                   <tr key={s}>
-                    <Td left strong><Link className="underline decoration-gray-300 underline-offset-2 hover:text-brand-forest" href={`${base}/${s.toLowerCase()}`}>{segmentDisplayName(s)}</Link></Td>
+                    <Td left strong><Link className="underline decoration-gray-300 underline-offset-2 hover:text-brand-forest" href={`${base}/${segmentPath(s)}`}>{segmentDisplayName(s)}</Link></Td>
                     <Td>{money(r.segment_spend)}</Td><Td>{fmtNumber(r.totals.leads)}</Td><Td>{fmtNumber(r.totals.e_mql)}</Td><Td>{fmtNumber(r.totals.e_sql)}</Td>
                     <Td>{fmtNumber(r.totals.e_won)}</Td><Td>{fmtNumber(r.totals.c_won)}</Td><Td>{SALES_IN_HUBSPOT.includes(s) ? 'HubSpot' : per(r.segment_spend, r.totals.e_won)}</Td>
                   </tr>
@@ -497,7 +499,7 @@ export function SegmentReconciliation({ reports }: { reports: Partial<Record<Seg
       {SEG_ORDER.map((s) => {
         const r = reports[s];
         return (
-          <Card key={s} title={`${s}: platform against Marketo`}>
+          <Card key={s} title={`${segmentDisplayName(s)}: platform against Marketo`}>
             {r ? <ReconBlock data={r} /> : <p className="text-sm text-gray-500">Not available right now.</p>}
           </Card>
         );

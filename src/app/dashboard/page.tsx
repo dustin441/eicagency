@@ -1,3 +1,4 @@
+import { prepassDisplayData } from '@/lib/prepass-labels';
 import React from 'react';
 import { fetchDashboardData, fetchPrepassWeeklyExecutiveReadout, paramsFromSearch } from '@/services/analytics';
 import type { WeeklyExecutiveReadout } from '@/services/analytics';
@@ -24,5 +25,5 @@ export default async function DashboardPage({
     fetchPrepassWeeklyExecutiveReadout().catch(() => READOUT_FALLBACK),
   ]);
 
-  return <DashboardClient initialData={data} weeklyReadout={weeklyReadout} />;
+  return <DashboardClient initialData={data} weeklyReadout={prepassDisplayData(weeklyReadout)} />;
 }

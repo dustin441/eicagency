@@ -52,6 +52,7 @@ Project: Supabase "PrePass Ad Assistant" (`hdaftbqteexugqakgdbx`). Everything be
 | `prepass_check_meta_lead_arrival()` | function | Nightly check (pg_cron 10:05 UTC) that Meta lead-form leads reach Marketo; writes `prepass_integrity_log` and the `meta_lead_arrival` issue |
 | `prepass_check_mirror_completeness()` | function | Nightly check (pg_cron 10:15 UTC) that online-enrollment wins in `public.enrollment` are in the mirror; writes `prepass_integrity_log` (`mirror_completeness`) and opens or resolves the issue. Since 2026-12-16 |
 | `prepass_sales_report(fn, start, end)`, `prepass_sales_report_cache` | function, table | Precomputed Sales Overview results: one row per report function and date range, with `computed_at`, `refresh_id` and `compute_ms`. To force a recompute, delete the rows |
+| `mk.person_online_enrollment_created_idx` | index | Online Enrollment people by created date. Used by `prepass_spend_vs_enrollment` and `prepass_enrollment_tracking`. SQL: `supabase/prepass_person_online_enrollment_index.sql` |
 | Other functions | | `prepass_gclid_pending`, `prepass_gclid_upsert` (click-ID lookup), `prepass_clean_attribution` and its trigger (placeholder cleaning), `get_prepass_period_comparison` (weekly and monthly readouts) |
 
 SQL for the functions is mirrored in `supabase/` (for example `prepass_segment_report.sql`, `prepass_unidentified_ads.sql`). The database is the real source: when in doubt, read `pg_get_functiondef`.

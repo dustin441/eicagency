@@ -87,3 +87,7 @@ from r;
 -- 17. Sales Overview results are precomputed (docs: decisions-and-lessons 12-24). All true.
 select to_regprocedure('public.prepass_sales_report(text,date,date)') is not null as report_function_exists,
        exists (select 1 from cron.job where jobname = 'prepass-sales-report-warm' and active) as warm_job_scheduled;
+
+-- 18. Online enrollment index is live and the tracking report filters on it (docs: decisions-and-lessons 12-24). All true.
+select to_regclass('mk.person_online_enrollment_created_idx') is not null as index_exists,
+       position('p.created_at >= v_start' in pg_get_functiondef('public.prepass_enrollment_tracking(date,date)'::regprocedure)) > 0 as tracking_filters_person_dates;

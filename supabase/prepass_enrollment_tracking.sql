@@ -28,6 +28,8 @@ begin
     select f.id, f.created_at, date_trunc('week', f.created_at)::date as wk, f.utm_source, nullif(p.gclid, '') as gclid
     from mk.mv_person_funnel f join mk.person p on p.id = f.id
     where p.lead_source = 'Online Enrollment' and f.created_at >= v_start and f.created_at < p_end + 1
+      -- Same dates as f; lets Postgres use person_online_enrollment_created_idx instead of reading every enrollment person.
+      and p.created_at >= v_start and p.created_at < p_end + 1
   ),
   weekly as (
     select e.wk,

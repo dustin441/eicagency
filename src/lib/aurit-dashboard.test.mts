@@ -27,6 +27,8 @@ function renderDashboard({ startsCount = 9, fillsCount = 2 }: { startsCount?: nu
     Set,
     require(id: string) {
       if (id.includes('FilterBar')) return { default: () => React.createElement('div', {}, 'Date filters'), __esModule: true };
+      if (id.includes('AuritBudgetPacing')) return { AuritBudgetPacing: () => null };
+      if (id.includes('AdPreviews')) return { MetaAdPreviews: () => null };
       if (id.includes('aurit-metrics')) return require('./aurit-metrics.ts');
       return require(id);
     },
@@ -61,16 +63,17 @@ function renderDashboard({ startsCount = 9, fillsCount = 2 }: { startsCount?: nu
     filterParams: { start: '2026-10-01', end: '2026-10-31', compStart: '2026-09-01', compEnd: '2026-09-30', channel: 'all' },
     lastSyncedDate: '2026-10-31',
     weeklyReadout: null,
+    metaCreatives: [],
   };
   return renderToStaticMarkup(React.createElement(exports.default, { data }));
 }
 
-test('renders form-fill-only lead and CPL metrics while keeping starts as funnel diagnostics', () => {
+test('reports completed form fills and CPL without start metrics in cards or tables', () => {
   const html = renderDashboard();
   assert.match(html, /Lead definition:/);
-  assert.match(html, /Form Starts<\/p><p[^>]*>9<\/p>/);
+  assert.doesNotMatch(html, /form\s*starts?|start\s*→\s*fill|completion\s*rate/i);
   assert.match(html, /Form Fills \(Leads\)<\/p><p[^>]*>2<\/p>/);
-  assert.match(html, /Start → Fill Rate<\/p><p[^>]*>22\.22%<\/p>/);
+
   assert.match(html, /Cost \/ Lead<\/p><p[^>]*>\$125\.00<\/p>/);
   assert.match(html, /Spend vs\. Form Fills/);
   assert.doesNotMatch(html, /Cost \/ Conversion/);

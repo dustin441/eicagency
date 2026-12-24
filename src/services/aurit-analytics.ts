@@ -1,6 +1,7 @@
 import type { MetaCreative } from '@/services/analytics';
 import { createSpartacoSupabaseClient } from '@/lib/spartaco-supabase-server';
 import { computeCompDates, getPresetDates, snapToMonthStart, today } from '@/lib/date-utils';
+import { sanitizeAuritReadout } from '../lib/aurit-reporting-readout';
 import { mapAuritMonthlyBudget, type AuritBudgetRow, type AuritMonthlyBudget } from '@/lib/aurit-budgets';
 import { buildAuritPacing, type AuritPacing, type AuritPacingDay } from '@/lib/aurit-pacing';
 import {
@@ -286,6 +287,6 @@ export async function fetchAuritDashboardData(params: AuritFilterParams): Promis
     channelRows: aggregates.channelRows.filter(row => channels.includes(row.channel)),
     filterParams: params,
     lastSyncedDate,
-    weeklyReadout,
+    weeklyReadout: sanitizeAuritReadout(weeklyReadout),
   };
 }

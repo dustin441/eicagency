@@ -184,7 +184,7 @@ function TrendChart({ points }: { points: { label: string; spend: number; formFi
 
 const TH = 'py-2 pr-3 text-xs font-semibold uppercase tracking-wider text-gray-400';
 
-function ChannelTable({ rows }: { rows: { channel: AuritChannel; spend: number; prevSpend: number; impressions: number; clicks: number; formStarts: number; formFills: number; prevFormFills: number }[] }) {
+function ChannelTable({ rows }: { rows: { channel: AuritChannel; spend: number; prevSpend: number; impressions: number; clicks: number; formFills: number; prevFormFills: number }[] }) {
   return (
     <section className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
       <h3 className="text-sm font-semibold text-gray-700 mb-4">Channel Breakdown</h3>
@@ -197,9 +197,7 @@ function ChannelTable({ rows }: { rows: { channel: AuritChannel; spend: number; 
               <th className={`${TH} text-right`}>Impressions</th>
               <th className={`${TH} text-right`}>Clicks</th>
               <th className={`${TH} text-right`}>CTR</th>
-              <th className={`${TH} text-right`}>Form Starts</th>
               <th className={`${TH} text-right`}>Form Fills</th>
-              <th className={`${TH} text-right`}>Start → Fill</th>
               <th className={`${TH} text-right`}>CPL</th>
             </tr>
           </thead>
@@ -211,9 +209,7 @@ function ChannelTable({ rows }: { rows: { channel: AuritChannel; spend: number; 
                 <td className="py-2.5 pr-3 text-right">{fmtN(row.impressions)}</td>
                 <td className="py-2.5 pr-3 text-right">{fmtN(row.clicks)}</td>
                 <td className="py-2.5 pr-3 text-right">{fmtPct(ratio(row.clicks, row.impressions) * 100)}</td>
-                <td className="py-2.5 pr-3 text-right">{fmtConv(row.formStarts)}</td>
                 <td className="py-2.5 pr-3 text-right font-medium">{fmtConv(row.formFills)} <span className="ml-1"><DeltaBadge curr={row.formFills} prev={row.prevFormFills} /></span></td>
-                <td className="py-2.5 pr-3 text-right">{row.formStarts > 0 ? fmtPct(ratio(row.formFills, row.formStarts) * 100) : '—'}</td>
                 <td className="py-2.5 text-right">{row.formFills > 0 ? fmtUsd2(row.spend / row.formFills) : '—'}</td>
               </tr>
             ))}
@@ -226,7 +222,7 @@ function ChannelTable({ rows }: { rows: { channel: AuritChannel; spend: number; 
 
 const CAMPAIGN_PAGE_SIZE = 25;
 
-function CampaignTable({ rows }: { rows: { key: string; campaign: string; channel: AuritChannel; campaignType: string | null; spend: number; impressions: number; clicks: number; formStarts: number; formFills: number; prevFormFills: number }[] }) {
+function CampaignTable({ rows }: { rows: { key: string; campaign: string; channel: AuritChannel; campaignType: string | null; spend: number; impressions: number; clicks: number; formFills: number; prevFormFills: number }[] }) {
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? rows : rows.slice(0, CAMPAIGN_PAGE_SIZE);
   return (
@@ -245,9 +241,7 @@ function CampaignTable({ rows }: { rows: { key: string; campaign: string; channe
                 <th className={`${TH} text-right`}>Impressions</th>
                 <th className={`${TH} text-right`}>Clicks</th>
                 <th className={`${TH} text-right`}>CTR</th>
-                <th className={`${TH} text-right`}>Form Starts</th>
                 <th className={`${TH} text-right`}>Form Fills</th>
-                <th className={`${TH} text-right`}>Start → Fill</th>
                 <th className={`${TH} text-right`}>CPL</th>
               </tr>
             </thead>
@@ -263,9 +257,7 @@ function CampaignTable({ rows }: { rows: { key: string; campaign: string; channe
                   <td className="py-2.5 pr-3 text-right">{fmtN(row.impressions)}</td>
                   <td className="py-2.5 pr-3 text-right">{fmtN(row.clicks)}</td>
                   <td className="py-2.5 pr-3 text-right">{fmtPct(ratio(row.clicks, row.impressions) * 100)}</td>
-                  <td className="py-2.5 pr-3 text-right">{fmtConv(row.formStarts)}</td>
                   <td className="py-2.5 pr-3 text-right">{fmtConv(row.formFills)} <span className="ml-1"><DeltaBadge curr={row.formFills} prev={row.prevFormFills} /></span></td>
-                  <td className="py-2.5 pr-3 text-right">{row.formStarts > 0 ? fmtPct(ratio(row.formFills, row.formStarts) * 100) : '—'}</td>
                   <td className="py-2.5 text-right">{row.formFills > 0 ? fmtUsd2(row.spend / row.formFills) : '—'}</td>
                 </tr>
               ))}
@@ -296,8 +288,7 @@ export default function AuritDashboardClient({ data }: { data: AuritDashboardDat
     }),
     { spend: 0, prevSpend: 0, impressions: 0, prevImpressions: 0, clicks: 0, prevClicks: 0 },
   );
-  const formStarts = conversionTypes.filter(type => funnelKeys.formStarts.has(type.key)).reduce((sum, type) => sum + type.conversions, 0);
-  const prevFormStarts = conversionTypes.filter(type => funnelKeys.formStarts.has(type.key)).reduce((sum, type) => sum + type.prevConversions, 0);
+
   const formFills = conversionTypes.filter(type => funnelKeys.formFills.has(type.key)).reduce((sum, type) => sum + type.conversions, 0);
   const prevFormFills = conversionTypes.filter(type => funnelKeys.formFills.has(type.key)).reduce((sum, type) => sum + type.prevConversions, 0);
 
@@ -305,14 +296,14 @@ export default function AuritDashboardClient({ data }: { data: AuritDashboardDat
     const types = conversionTypes.filter(type => type.channel === row.channel);
     return {
       ...row,
-      formStarts: types.filter(type => funnelKeys.formStarts.has(type.key)).reduce((sum, type) => sum + type.conversions, 0),
+
       formFills: types.filter(type => funnelKeys.formFills.has(type.key)).reduce((sum, type) => sum + type.conversions, 0),
       prevFormFills: types.filter(type => funnelKeys.formFills.has(type.key)).reduce((sum, type) => sum + type.prevConversions, 0),
     };
   });
   const campaignTableRows = campaignRows.map(row => ({
     ...row,
-    formStarts: sumSelected(row.conversionsByType, funnelKeys.formStarts),
+
     formFills: sumSelected(row.conversionsByType, funnelKeys.formFills),
     prevFormFills: sumSelected(row.prevConversionsByType, funnelKeys.formFills),
   }));
@@ -338,17 +329,17 @@ export default function AuritDashboardClient({ data }: { data: AuritDashboardDat
       <AuritBudgetPacing pacing={data.pacing} />
 
       <div className="rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-        <span className="font-semibold">Lead definition:</span> Leads and CPL count completed website form submissions only. Form starts are shown as a funnel diagnostic and never increase the lead total.
+        <span className="font-semibold">Lead definition:</span> Leads and CPL count completed website form submissions only.
       </div>
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-8">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
         <KpiCard label="Impressions" value={totals.impressions} prev={totals.prevImpressions} format={fmtN} />
         <KpiCard label="Clicks" value={totals.clicks} prev={totals.prevClicks} format={fmtN} />
         <KpiCard label="CTR" value={ratio(totals.clicks, totals.impressions) * 100} prev={ratio(totals.prevClicks, totals.prevImpressions) * 100} format={fmtPct} />
         <KpiCard label="Spend" value={totals.spend} prev={totals.prevSpend} format={fmtUsd} />
-        <KpiCard label="Form Starts" value={formStarts} prev={prevFormStarts} format={fmtConv} />
+
         <KpiCard label="Form Fills (Leads)" value={formFills} prev={prevFormFills} format={fmtConv} />
-        <KpiCard label="Start → Fill Rate" value={ratio(formFills, formStarts) * 100} prev={ratio(prevFormFills, prevFormStarts) * 100} format={fmtPct} />
+
         <KpiCard label="Cost / Lead" value={ratio(totals.spend, formFills)} prev={ratio(totals.prevSpend, prevFormFills)} format={value => formFills > 0 ? fmtUsd2(value) : '—'} invert highlight />
       </div>
 
@@ -362,7 +353,7 @@ export default function AuritDashboardClient({ data }: { data: AuritDashboardDat
         <h2 className="text-lg font-bold text-gray-900">Meta Individual Ad Creatives</h2>
         <p className="text-sm text-gray-500">
           Individual Meta ads for the selected dates; concepts stay separate by ad ID.
-          Meta-reported Leads are not the completed website form submissions or form starts above.
+          Meta-reported Leads are a separate platform metric from completed website form submissions above.
           Google/YouTube creative previews are not available.
         </p>
         {data.filterParams.channel === 'Google' ? (

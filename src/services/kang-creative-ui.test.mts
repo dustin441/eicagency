@@ -111,6 +111,13 @@ test('Kang is conversion-first, has secondary expandable traffic and a conversio
   for (const text of ['Meta conversion report', 'Meta-reported conversions', 'Cost per conversion', 'Conversion rate', 'Daily conversions &amp; spend', '<details', 'Traffic diagnostics', 'synthetic_event']) assert.ok(html.includes(text), text);
   const headline = html.slice(html.indexOf('aria-label="Meta conversion headline metrics"'), html.indexOf('Daily conversions'));
   assert.ok(!headline.includes('Cost per LPV'));
+  const scorecards = html.match(/<section aria-label="Meta conversion headline metrics"[^>]*>([\s\S]*?)<\/section>/)![1];
+  const labels = [...scorecards.matchAll(/<p class="text-\[10px\][^"]*">([^<]+)<\/p>/g)].map(match => match[1]);
+  assert.deepEqual(labels, ['Impressions', 'Clicks', 'CTR', 'Spend', 'Conversions', 'Cost per conversion']);
+  assert.ok(!scorecards.includes('Conversion rate'));
+  assert.ok(scorecards.includes('Link clicks, not all clicks'));
+  assert.ok(scorecards.includes('Link clicks / impressions'));
+  assert.match(html, /aria-label="Meta conversion headline metrics" class="[^"]*2xl:grid-cols-6/);
   const source = readFileSync(path.join(root, 'components/KangDashboardClient.tsx'), 'utf8');
   assert.match(source, /dataKey="conversions"/);
   assert.doesNotMatch(source, /dataKey="landing_page_views"/);

@@ -33,6 +33,7 @@ const schema = z.array(z.object({
   paidMetricsSource: z.enum(['campaign', 'campaign_with_meta_ads']).optional(),
   includeLeadCampaignPurchases: z.boolean().optional(),
   includeSalesCampaignLeads: z.boolean().optional(),
+  paidConversionType: z.literal('checkout').optional(),
   metaLeadCaptureType: z.enum(['website', 'instant_form']).optional(),
   paidRevenueSpendScope: z.literal('all_paid').optional(),
 }).strict().refine(report =>

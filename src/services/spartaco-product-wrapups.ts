@@ -68,6 +68,8 @@ export type SpartacoWrapupConfig = {
   /** Opt in only after native action-level proof that Sales-row conversions are leads. */
   includeSalesCampaignLeads?: boolean;
   /** Verified report-wide Meta capture destination; omitted preserves legacy classification. */
+  /** Report-only action labels; source classifications and counts remain unchanged. */
+  paidConversionType?: 'checkout';
   metaLeadCaptureType?: 'website' | 'instant_form';
   metaAdNameIncludes?: string[];
   metaAdsetNameIncludes?: string[];

@@ -1,3 +1,4 @@
+import { paidConversionText, paidConversionMetricLabels, type PaidConversionType } from '@/lib/spartaco-paid-conversion-labels';
 import SpartacoPdfReport from '@/components/SpartacoPdfReport';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -57,7 +58,8 @@ function cplBenchmarkLabel(value: number | null) {
   return `${value > 0 ? '+' : ''}${(value * 100).toFixed(1)}%`;
 }
 
-function PeriodCard({ period }: { period: WrapupPeriod }) {
+function PeriodCard({ period, paidConversionType }: { period: WrapupPeriod; paidConversionType?: PaidConversionType }) {
+  const text = (label: string) => paidConversionText(label, paidConversionType);
   const summary = period.summary;
   const emailOpenRate = rate(summary.email_opens, summary.email_total_sent);
   const emailClickRate = rate(summary.email_clicks, summary.email_total_sent);
@@ -67,7 +69,7 @@ function PeriodCard({ period }: { period: WrapupPeriod }) {
     ['Ad spend', fmtCurrency(summary.ad_cost)],
     ['Ad impressions', fmtCompact(summary.ad_impressions)],
     ['Ad clicks', fmtNumber(summary.ad_clicks)],
-    ['Lead-focused results', fmtNumber(summary.ad_conversions)],
+    [text('Lead-focused results'), fmtNumber(summary.ad_conversions)],
     ['Ad ROAS', period.salesSpend > 0 ? fmtRoas(summary.ad_revenue / period.salesSpend) : '—'],
     ['GA4 sessions', fmtNumber(summary.ga4_sessions)],
     ['GA4 engaged sessions', fmtNumber(summary.ga4_engaged_sessions)],
@@ -130,14 +132,15 @@ function AttributionBar({ paid, halo, total, paidLabel = 'Paid-attributed', halo
   );
 }
 
-function TopLineDigitalScorecard({ period }: { period: WrapupPeriod }) {
+function TopLineDigitalScorecard({ period, paidConversionType }: { period: WrapupPeriod; paidConversionType?: PaidConversionType }) {
+  const text = (label: string) => paidConversionText(label, paidConversionType);
   const summary = period.summary;
   const cards = [
     { label: 'Eyeballs', value: fmtCompact(summary.ad_impressions + summary.gsc_impressions), sub: `${fmtCompact(summary.ad_impressions)} paid impr. + ${fmtCompact(summary.gsc_impressions)} GSC impr.` },
     { label: 'Clicks', value: fmtNumber(summary.ad_clicks + summary.gsc_clicks + summary.email_clicks), sub: 'Paid + search + email clicks' },
     { label: 'Sessions', value: fmtNumber(summary.ga4_sessions), sub: 'GA4 campaign landing-page traffic' },
     { label: 'Engaged sessions', value: fmtNumber(summary.ga4_engaged_sessions), sub: 'Quality traffic signal' },
-    { label: 'Tracked leads', value: fmtNumber(summary.ad_conversions), sub: 'Lead-form/demo actions only' },
+    { label: text('Tracked leads'), value: fmtNumber(summary.ad_conversions), sub: text('Lead-form/demo actions only') },
     { label: 'Online sales', value: fmtNumber(summary.ga4_purchases), sub: `Landing-page GA4 · ${fmtCurrency(summary.ga4_total_revenue)}` },
     { label: 'Email sends', value: fmtNumber(summary.email_total_sent), sub: `${fmtNumber(summary.email_opens)} opens · ${fmtNumber(summary.email_clicks)} clicks` },
     { label: 'Social', value: fmtCompact(summary.social_impressions), sub: `${fmtNumber(summary.social_post_count)} posts · ${fmtNumber(summary.social_interactions)} interactions` },
@@ -149,7 +152,7 @@ function TopLineDigitalScorecard({ period }: { period: WrapupPeriod }) {
         <p className="text-xs font-black uppercase tracking-[0.2em] text-emerald-600">Campaign-Period Digital Impact</p>
         <h2 className="mt-1 text-xl font-black text-brand-dark">The top-line numbers we can prove</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-gray-600">
-          This roll-up focuses only on available marketing/dashboard data: eyeballs, clicks, campaign landing-page sessions, engaged sessions, tracked leads, Act-On email activity, social activity, and GA4 online sales.
+          This roll-up focuses only on available marketing/dashboard data: eyeballs, clicks, campaign landing-page sessions, engaged sessions, {paidConversionType === 'checkout' ? 'checkout actions' : 'tracked leads'}, Act-On email activity, social activity, and GA4 online sales.
         </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
@@ -165,7 +168,8 @@ function TopLineDigitalScorecard({ period }: { period: WrapupPeriod }) {
   );
 }
 
-function PaidPerformanceScorecard({ data }: { data: SpartacoProductWrapup['paidOverview'] }) {
+function PaidPerformanceScorecard({ data, paidConversionType }: { data: SpartacoProductWrapup['paidOverview']; paidConversionType?: PaidConversionType }) {
+  const text = (label: string) => paidConversionText(label, paidConversionType);
   const benchmarkText = data.benchmarkCpl
     ? `${data.cplDelta !== null && data.cplDelta < 0 ? 'Better' : 'Higher'} than ${data.benchmarkProducts} other paid product ${data.benchmarkProducts === 1 ? 'benchmark' : 'benchmarks'} in this window`
     : 'Benchmark unavailable';
@@ -175,8 +179,8 @@ function PaidPerformanceScorecard({ data }: { data: SpartacoProductWrapup['paidO
     { label: 'Clicks', value: fmtNumber(data.clicks), sub: `${fmtPercent(data.ctr)} CTR` },
     { label: 'CPC', value: fmtCurrencyDecimal(data.cpc), sub: 'Paid efficiency' },
     data.hasLeadCampaign
-      ? { label: 'Leads', value: fmtNumber(data.leads), sub: `${fmtCurrencyDecimal(data.cpl)} CPL` }
-      : { label: 'Leads', value: 'Not applicable', sub: 'No Lead campaign for this product' },
+      ? { label: text('Leads'), value: fmtNumber(data.leads), sub: `${fmtCurrencyDecimal(data.cpl)} ${text('CPL')}` }
+      : { label: text('Leads'), value: 'Not applicable', sub: text('No Lead campaign for this product') },
     data.cost > 0
       ? { label: 'Revenue', value: fmtCurrency(data.revenue), sub: `${fmtNumber(data.purchases)} ad-attributed sale${data.purchases === 1 ? '' : 's'}` }
       : { label: 'Revenue', value: 'Not applicable', sub: 'No paid spend in this window' },
@@ -216,6 +220,7 @@ function PaidPerformanceScorecard({ data }: { data: SpartacoProductWrapup['paidO
       </div>
 
       <div className="mt-4 rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-100">
+        {paidConversionType === 'checkout' ? <p className="text-sm font-bold text-emerald-900">Checkout actions are not comparable to lead-cost benchmarks.</p> : <>
         {data.hasLeadCampaign ? (
           <div className="grid gap-3 md:grid-cols-3">
             <div>
@@ -236,12 +241,14 @@ function PaidPerformanceScorecard({ data }: { data: SpartacoProductWrapup['paidO
         ) : (
           <p className="text-sm font-bold text-emerald-900">Not applicable — this product has no Lead campaign, so there is no CPL to benchmark.</p>
         )}
+        </>}
       </div>
     </section>
   );
 }
 
-function LeadCaptureBreakdownSection({ rows }: { rows: SpartacoProductWrapup['leadCaptureBreakdown'] }) {
+function LeadCaptureBreakdownSection({ rows, paidConversionType }: { rows: SpartacoProductWrapup['leadCaptureBreakdown']; paidConversionType?: PaidConversionType }) {
+  const text = (label: string) => paidConversionText(label, paidConversionType);
   if (rows.length === 0) return null;
 
   const totalLeads = rows.reduce((sum, row) => sum + row.leads, 0);
@@ -251,14 +258,14 @@ function LeadCaptureBreakdownSection({ rows }: { rows: SpartacoProductWrapup['le
     <section className="rounded-3xl border border-amber-100 bg-gradient-to-br from-amber-50 to-white p-6 shadow-sm">
       <div className="mb-5 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.2em] text-amber-600">Lead Capture Breakdown</p>
-          <h2 className="mt-1 text-xl font-black text-brand-dark">Facebook lead ads vs on-site / Google actions</h2>
+          <p className="text-xs font-black uppercase tracking-[0.2em] text-amber-600">{text('Lead Capture Breakdown')}</p>
+          <h2 className="mt-1 text-xl font-black text-brand-dark">{text('Facebook lead ads vs on-site / Google actions')}</h2>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-gray-600">
-            Quick campaign/platform split: Meta native lead forms are typically cheaper and lower-friction; Google/on-site actions are usually more expensive but can signal stronger intent.
+            {text('Quick campaign/platform split: Meta native lead forms are typically cheaper and lower-friction; Google/on-site actions are usually more expensive but can signal stronger intent.')}
           </p>
         </div>
         <div className="rounded-2xl bg-white px-4 py-3 text-right shadow-sm ring-1 ring-amber-100">
-          <p className="text-[10px] font-black uppercase tracking-widest text-amber-500">Total paid lead capture</p>
+          <p className="text-[10px] font-black uppercase tracking-widest text-amber-500">{text('Total paid lead capture')}</p>
           <p className="mt-1 text-2xl font-black text-brand-dark">{fmtNumber(totalLeads)}</p>
           <p className="text-xs font-semibold text-gray-500">{fmtCurrencyDecimal(totalSpend)} spend</p>
         </div>
@@ -271,18 +278,18 @@ function LeadCaptureBreakdownSection({ rows }: { rows: SpartacoProductWrapup['le
             <div key={row.key} className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-amber-100">
               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div>
-                  <p className="text-[11px] font-black uppercase tracking-widest text-amber-500">{row.label}</p>
-                  <p className="mt-2 text-sm leading-relaxed text-gray-600">{row.description}</p>
+                  <p className="text-[11px] font-black uppercase tracking-widest text-amber-500">{paidConversionType === 'checkout' ? 'Checkout actions' : row.label}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-gray-600">{paidConversionType === 'checkout' ? 'Platform-reported checkout actions. Not unique checkouts or purchases.' : row.description}</p>
                 </div>
                 <div className="rounded-2xl bg-amber-50 px-3 py-2 text-right ring-1 ring-amber-100">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-amber-500">CPL</p>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-amber-500">{text('CPL')}</p>
                   <p className="text-xl font-black text-amber-900">{row.cpl !== null ? fmtCurrencyDecimal(row.cpl) : '—'}</p>
                 </div>
               </div>
 
               <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Leads</p>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">{text('Leads')}</p>
                   <p className="text-xl font-black text-brand-dark">{fmtNumber(row.leads)}</p>
                 </div>
                 <div>
@@ -301,7 +308,7 @@ function LeadCaptureBreakdownSection({ rows }: { rows: SpartacoProductWrapup['le
 
               <div className="mt-4">
                 <div className="mb-2 flex items-center justify-between text-[11px] font-black uppercase tracking-widest text-gray-400">
-                  <span>Lead share</span>
+                  <span>{text('Lead share')}</span>
                   <span>{fmtPercent(leadShare)}</span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-gray-100">
@@ -320,7 +327,8 @@ function LeadCaptureBreakdownSection({ rows }: { rows: SpartacoProductWrapup['le
   );
 }
 
-function OutcomeAttributionSnapshot({ attribution }: { attribution: SpartacoProductWrapup['outcomeAttribution'] }) {
+function OutcomeAttributionSnapshot({ attribution, paidConversionType }: { attribution: SpartacoProductWrapup['outcomeAttribution']; paidConversionType?: PaidConversionType }) {
+  const text = (label: string) => paidConversionText(label, paidConversionType);
   const leadShare = share(attribution.paidTrackedLeads, attribution.totalTrackedLeads);
   return (
     <section className="rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-white p-6 shadow-sm">
@@ -336,11 +344,11 @@ function OutcomeAttributionSnapshot({ attribution }: { attribution: SpartacoProd
 
       <div className="grid gap-4 xl:grid-cols-5">
         <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-indigo-100 xl:col-span-2">
-          <p className="text-xs font-black uppercase tracking-widest text-gray-400">Scheduled demos / tracked leads</p>
+          <p className="text-xs font-black uppercase tracking-widest text-gray-400">{text('Scheduled demos / tracked leads')}</p>
           <div className="mt-3 flex items-end justify-between gap-4">
             <div>
               <p className="text-4xl font-black text-brand-dark">{fmtNumber(attribution.totalTrackedLeads)}</p>
-              <p className="mt-1 text-sm font-semibold text-gray-500">total known tracked leads</p>
+              <p className="mt-1 text-sm font-semibold text-gray-500">{text('total known tracked leads')}</p>
             </div>
             <div className="text-right">
               <p className="text-2xl font-black text-indigo-700">{fmtNumber(attribution.paidTrackedLeads)}</p>
@@ -351,10 +359,10 @@ function OutcomeAttributionSnapshot({ attribution }: { attribution: SpartacoProd
             paid={attribution.paidTrackedLeads}
             halo={attribution.nonPaidTrackedLeads ?? 0}
             total={attribution.totalTrackedLeads}
-            haloLabel={attribution.nonPaidTrackedLeads === null ? 'Non-paid lead tracking unavailable' : 'Non-paid leads'}
+            haloLabel={attribution.nonPaidTrackedLeads === null ? text('Non-paid lead tracking unavailable') : text('Non-paid leads')}
           />
           <p className="mt-3 text-xs leading-relaxed text-gray-500">
-            {fmtPercent(leadShare)} of currently tracked leads are paid-attributed. Non-paid lead counts are not separated in the current product-level data, so this card sticks to verified tracked conversions.
+            {fmtPercent(leadShare)} of currently tracked {paidConversionType === 'checkout' ? 'checkout actions' : 'leads'} are paid-attributed. Non-paid {paidConversionType === 'checkout' ? 'checkout action' : 'lead'} counts are not separated in the current product-level data, so this card sticks to verified tracked conversions.
           </p>
         </div>
 
@@ -393,12 +401,13 @@ function OutcomeAttributionSnapshot({ attribution }: { attribution: SpartacoProd
   );
 }
 
-function ComparisonBars({ periods }: { periods: WrapupPeriod[] }) {
+function ComparisonBars({ periods, paidConversionType }: { periods: WrapupPeriod[]; paidConversionType?: PaidConversionType }) {
+  const text = (label: string) => paidConversionText(label, paidConversionType);
   const metrics = [
     { label: 'Ad Spend', key: 'ad_cost' as const, fmt: fmtCurrency, color: 'bg-brand-dark' },
     { label: 'Ad Impressions', key: 'ad_impressions' as const, fmt: fmtCompact, color: 'bg-indigo-500' },
     { label: 'Ad Clicks', key: 'ad_clicks' as const, fmt: fmtNumber, color: 'bg-indigo-400' },
-    { label: 'Tracked Leads', key: 'ad_conversions' as const, fmt: fmtNumber, color: 'bg-emerald-500' },
+    { label: text('Tracked Leads'), key: 'ad_conversions' as const, fmt: fmtNumber, color: 'bg-emerald-500' },
     { label: 'GA4 Sessions', key: 'ga4_sessions' as const, fmt: fmtNumber, color: 'bg-blue-500' },
     { label: 'Engaged Sessions', key: 'ga4_engaged_sessions' as const, fmt: fmtNumber, color: 'bg-sky-400' },
     { label: 'GSC Impressions', key: 'gsc_impressions' as const, fmt: fmtCompact, color: 'bg-orange-400' },
@@ -739,7 +748,8 @@ export default async function SpartacoProductWrapupDetailPage({ params }: { para
     before.summary,
     during.sourceAvailability,
     before.sourceAvailability,
-  );
+  ).map(row => row.channel === 'Paid Media' && row.metric === 'Leads'
+    ? { ...row, metric: paidConversionText(row.metric, data.config.paidConversionType) } : row);
   const exportData = {
     filters: {
       brand: data.config.brand,
@@ -821,7 +831,7 @@ export default async function SpartacoProductWrapupDetailPage({ params }: { para
         engagementComparison={engagementComparison}
       />
 
-      <TopLineDigitalScorecard period={during} />
+      <TopLineDigitalScorecard paidConversionType={data.config.paidConversionType} period={during} />
 
       <ProductChannelKpiTable
         rows={channelKpiRows}
@@ -833,16 +843,17 @@ export default async function SpartacoProductWrapupDetailPage({ params }: { para
         data={data.fullWindowTimeSeries}
         grain={data.fullWindowTimeSeriesGrain}
         dateRange={`${formatDate(data.config.beforeStart)} – ${formatDate(data.config.afterEnd)}`}
+        metricLabelOverrides={paidConversionMetricLabels(data.config.paidConversionType)}
         defaultActiveMetrics={['ga4_sessions', 'ga4_engaged_sessions', 'ad_conversions', 'ga4_purchases', 'ad_purchases']}
       />
 
-      <PaidPerformanceScorecard data={data.paidOverview} />
+      <PaidPerformanceScorecard paidConversionType={data.config.paidConversionType} data={data.paidOverview} />
 
-      <LeadCaptureBreakdownSection rows={data.leadCaptureBreakdown} />
+      <LeadCaptureBreakdownSection paidConversionType={data.config.paidConversionType} rows={data.leadCaptureBreakdown} />
 
-      <OutcomeAttributionSnapshot attribution={data.outcomeAttribution} />
+      <OutcomeAttributionSnapshot paidConversionType={data.config.paidConversionType} attribution={data.outcomeAttribution} />
 
-      <WrapupSourceMediumTable rows={data.sourceMediumRows} />
+      <WrapupSourceMediumTable paidConversionType={data.config.paidConversionType} rows={data.sourceMediumRows} />
 
       <section>
         <div className="mb-4 flex items-center gap-2">
@@ -850,11 +861,11 @@ export default async function SpartacoProductWrapupDetailPage({ params }: { para
           <h2 className="text-xl font-black text-brand-dark">Locked Before / During / After View</h2>
         </div>
         <div className="grid gap-4 xl:grid-cols-3">
-          {data.periods.map((period) => <PeriodCard key={period.key} period={period} />)}
+          {data.periods.map((period) => <PeriodCard paidConversionType={data.config.paidConversionType} key={period.key} period={period} />)}
         </div>
       </section>
 
-      <ComparisonBars periods={data.periods} />
+      <ComparisonBars paidConversionType={data.config.paidConversionType} periods={data.periods} />
 
       <EmailDetailTable emails={data.emailDetails} />
 

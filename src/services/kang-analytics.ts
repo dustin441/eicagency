@@ -1,6 +1,6 @@
 import 'server-only';
 import { createEicSupabaseClient } from '@/lib/spartaco-supabase-server';
-import { aggregateKangRows, fetchKangPages, type KangRow } from './kang-metrics';
+import { aggregateKangRows, fetchKangPages, kangConversions, KANG_CONVERSION_ACTION, type KangRow } from './kang-metrics';
 import { buildKangCreatives, KANG_ACCOUNT_ID, type KangCreativeMetadata } from './kang-creatives';
 import type { TrafficMetaCreative as MetaCreative } from '../lib/creative-traffic';
 
@@ -19,13 +19,14 @@ export async function fetchKangData(params: KangParams): Promise<KangDashboardDa
     const client = createEicSupabaseClient();
     const rows = await fetchKangPages(async (from, to) => {
       const { data, error } = await client.from('kang_meta_daily')
-        .select('account_id,date,campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,impressions,clicks,link_clicks,cost,landing_page_views,updated_at')
+        .select('account_id,date,campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,impressions,clicks,link_clicks,cost,landing_page_views,actions,updated_at')
         .eq('account_id', KANG_ACCOUNT_ID)
         .gte('date', params.start).lte('date', params.end)
         .order('date', { ascending: true }).order('ad_id', { ascending: true })
         .order('account_id', { ascending: true }) // Complete PK tie-breaker if multiple accounts exist.
         .range(from, to);
-      return { data: data as unknown as KangRow[] | null, error };
+      const raw = data as unknown as (KangRow & { actions?: unknown })[] | null;
+      return { data: raw?.map(row => ({ ...row, conversions: kangConversions(row.actions), conversion_action_type: KANG_CONVERSION_ACTION })) ?? null, error };
     });
     // Metadata failure must not change fact totals or reporting availability.
     let metadata: KangCreativeMetadata[] = [];

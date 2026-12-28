@@ -38,6 +38,18 @@ The old Sheet pullers `Dy0FsrOKmw7DxQaa` and `NCWEpMVNCABhvHs5` remain inactive.
 - Reach is not summed across ads/days and is not shown.
 - Corporate BWW traffic cannot establish completed orders, revenue, ROAS, or verified store visits. These are not dashboard claims.
 
+## Conversion-first reporting
+
+The dashboard reports the canonical Meta website Lead action, `offsite_conversion.fb_pixel_lead`, as its primary conversion. The current lead campaign uses `OUTCOME_LEADS` with ad-set optimization `OFFSITE_CONVERSIONS` and promoted event `LEAD`. Count only the canonical action, never the `lead`, `onsite_web_lead`, or call-inclusive aliases. InitiateCheckout is a distinct event and is not added to the primary result. Event names do not prove submitted contact information, completed orders, revenue, or verified store visits.
+
+The existing daily sync already retains native `actions` JSONB. Conversion reporting derives values from those imported arrays server-side, without schema changes, new writers, credential changes, or backfill. A valid empty array or absent canonical action means zero; missing or malformed action coverage is unavailable. Keep the sync's `7d_click` attribution unchanged.
+
+Default dates start December 9, 2026, the conversion-campaign launch, through yesterday account-local time. Historical traffic remains accessible by explicit date filters. All returned campaigns contribute spend, including traffic overlap on the launch day; campaign/ad-set/ad rows retain their own scope. CPA is selected spend divided by selected canonical conversions, and conversion rate uses link clicks. Neither is an average of row-level rates.
+
+Headlines, daily chart, campaign/ad-set/ad tables and creative preview/table modes are conversion-first. Traffic metrics are secondary diagnostics. The shared creative component enables this only through the opt-in `showConversionMetrics` prop in its nullable traffic-data mode; other dashboards keep existing defaults.
+
+Before release, run the Kang metric, creative and UI tests; typecheck and lint the changed files; build with the EIC tenant; reconcile native Meta daily ad rows against the warehouse; and verify authenticated desktop/mobile rendering plus unrelated-client denial. Keep native account snapshots and QA evidence outside the public repository. Use the production PR gate rather than a manual deployment.
+
 ## Creative performance and metadata
 
 - Metadata: `public.kang_meta_creatives`, primary key `(account_id, ad_id)`, RLS enabled and service-role access only.

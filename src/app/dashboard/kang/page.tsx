@@ -5,7 +5,7 @@ import { fetchKangData } from '@/services/kang-analytics';
 import KangDashboardClient from '@/components/KangDashboardClient';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Kang Foods | Meta Traffic' };
+export const metadata = { title: 'Kang Foods | Meta Conversions' };
 
 export default async function KangPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireClientAccess('kang');

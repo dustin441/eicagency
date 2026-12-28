@@ -5,7 +5,7 @@ import { LayoutGrid, Table2, ThumbsUp, MessageSquare, Share2, ArrowUpRight, Arro
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import type { GoogleCreative } from '@/services/analytics';
-import { TRAFFIC_COLUMNS, formatTraffic, sortTrafficCreatives, weightedTrafficCtr, type TrafficSortKey, type TrafficMetaCreative as MetaCreative } from '@/lib/creative-traffic';
+import { CONVERSION_COLUMNS, TRAFFIC_COLUMNS, formatTraffic, sortTrafficCreatives, weightedTrafficCtr, type TrafficSortKey, type TrafficMetaCreative as MetaCreative } from '@/lib/creative-traffic';
 import { isConfirmedMetaCatalogCreative, isRenderableMetaImageDimensions, resolveMetaImageUrl } from '@/lib/creative-deep-dive';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -106,6 +106,7 @@ function adGradient(name: string) {
 // ─── Meta Ad Preview Card ─────────────────────────────────────────────────────
 
 interface MetaAdCardProps {
+  showConversionMetrics?: boolean;
   ad: MetaCreative;
   badge: 'top' | 'low' | null;
   avgCpl: number;
@@ -125,7 +126,7 @@ interface MetaAdCardProps {
   currencySymbol?: string;
 }
 
-function MetaAdCard({ ad, badge, avgCpl, avgRoas = 0, avgCtr, totalSpend, onPlay, advertiserName = 'EIC Agency', logoUrl, metricMode = 'leads', salesCac = false, conversionLabel = { conversion: 'Leads', cpa: 'CPL' }, conversionMode = 'lead', avgCpMql = 0, avgCpSql = 0, currencySymbol = '$' }: MetaAdCardProps) {
+function MetaAdCard({ ad, badge, avgCpl, avgRoas = 0, avgCtr, totalSpend, onPlay, advertiserName = 'EIC Agency', logoUrl, metricMode = 'leads', salesCac = false, conversionLabel = { conversion: 'Leads', cpa: 'CPL' }, conversionMode = 'lead', avgCpMql = 0, avgCpSql = 0, currencySymbol = '$', showConversionMetrics = false }: MetaAdCardProps) {
   const fmtMoney = (value: number) => `${currencySymbol}${Math.round(value).toLocaleString()}`;
   const g = adGradient(ad.name);
   const adCtr = ctrVal(ad.clicks, ad.impressions);
@@ -314,7 +315,7 @@ function MetaAdCard({ ad, badge, avgCpl, avgRoas = 0, avgCtr, totalSpend, onPlay
       {metricMode === 'traffic' ? (
         <>
           <div className="grid grid-cols-3 gap-px border-t border-gray-100 bg-gray-100">
-            {TRAFFIC_COLUMNS.map(col => <div key={col.key} className="flex flex-col items-center bg-white px-2 py-3 text-center"><span className="text-sm font-bold tabular-nums text-brand-dark">{formatTraffic(ad.traffic?.[col.key], col.kind, currencySymbol)}</span><span className="mt-1 text-[10px] text-gray-500">{col.label}</span></div>)}
+            {(showConversionMetrics ? CONVERSION_COLUMNS : TRAFFIC_COLUMNS).map(col => <div key={col.key} className="flex flex-col items-center bg-white px-2 py-3 text-center"><span className="text-sm font-bold tabular-nums text-brand-dark">{formatTraffic(ad.traffic?.[col.key], col.kind, currencySymbol)}</span><span className="mt-1 text-[10px] text-gray-500">{col.label}</span></div>)}
           </div>
           <div className="border-t border-gray-100 px-4 py-3 text-xs text-gray-500"><p className="font-semibold text-gray-700">{ad.name}</p><p>Ad ID: {ad.adId}</p>{ad.previewUrl && <a href={ad.previewUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-brand-forest">View on Facebook <ExternalLink className="h-3 w-3" /></a>}</div>
         </>
@@ -648,6 +649,7 @@ export function MetaAdPreviews({
   creatives,
   previewLimit = 12,
   showAdIdentity = false,
+  showConversionMetrics = false,
   title = 'Meta Ad Creatives',
   description,
   advertiserName = 'EIC Agency',
@@ -663,6 +665,7 @@ export function MetaAdPreviews({
   // null opts into the full individual-ad gallery without changing existing dashboards.
   previewLimit?: number | null;
   showAdIdentity?: boolean;
+  showConversionMetrics?: boolean;
   title?: string;
   description?: string;
   advertiserName?: string;
@@ -686,7 +689,7 @@ export function MetaAdPreviews({
 
   const funnelOn = showFunnel && metricMode === 'leads';
   const sortOptions = metricMode === 'traffic'
-    ? TRAFFIC_COLUMNS.map(col => ({ value: col.key, label: col.label }))
+    ? (showConversionMetrics ? CONVERSION_COLUMNS : TRAFFIC_COLUMNS).map(col => ({ value: col.key, label: col.label }))
     : metricMode === 'media'
     ? META_SORT_OPTIONS_MEDIA
     : metricMode === 'sales'
@@ -701,7 +704,7 @@ export function MetaAdPreviews({
         ? { ...option, label: conversionLabel.cpa }
         : option);
   const sortedCreatives = metricMode === 'traffic'
-    ? sortTrafficCreatives(creatives, TRAFFIC_COLUMNS.some(col => col.key === sortBy) ? sortBy as TrafficSortKey : 'spend')
+    ? sortTrafficCreatives(creatives, (showConversionMetrics ? CONVERSION_COLUMNS : TRAFFIC_COLUMNS).some(col => col.key === sortBy) ? sortBy as TrafficSortKey : 'spend')
     : sortMetaCreatives(creatives, sortBy);
 
   const ctrs = creatives
@@ -913,6 +916,7 @@ export function MetaAdPreviews({
               advertiserName={advertiserName}
               logoUrl={logoUrl}
               metricMode={metricMode}
+              showConversionMetrics={showConversionMetrics}
               salesCac={salesCac}
               conversionLabel={conversionLabel}
               conversionMode={funnelOn ? conversionMode : 'lead'}
@@ -933,7 +937,7 @@ export function MetaAdPreviews({
             <thead>
               <tr className="bg-gray-50 border-b border-gray-100">
                 {(metricMode === 'traffic'
-                  ? ['Ad Name', 'Headline', 'Primary Text', 'Ad Set', ...TRAFFIC_COLUMNS.map(col => col.label)]
+                  ? ['Ad Name', 'Headline', 'Primary Text', 'Ad Set', ...(showConversionMetrics ? CONVERSION_COLUMNS : TRAFFIC_COLUMNS).map(col => col.label)]
                   : metricMode === 'media'
                   ? ['Ad Name', 'Headline', 'Primary Text', 'Ad Set', 'Spend', 'Impressions', 'Clicks', 'CTR']
                   : metricMode === 'sales' && salesCac
@@ -972,7 +976,7 @@ export function MetaAdPreviews({
                       <span className="ml-1 text-[10px] text-gray-400 font-normal">{totalSpend > 0 ? `${((c.spend / totalSpend) * 100).toFixed(0)}%` : ''}</span>
                     </td>}
                     {metricMode === 'traffic' ? (
-                      TRAFFIC_COLUMNS.map(col => <td key={col.key} className="whitespace-nowrap px-6 py-4 tabular-nums text-gray-600">{formatTraffic(c.traffic?.[col.key], col.kind, currencySymbol)}</td>)
+                      (showConversionMetrics ? CONVERSION_COLUMNS : TRAFFIC_COLUMNS).map(col => <td key={col.key} className="whitespace-nowrap px-6 py-4 tabular-nums text-gray-600">{formatTraffic(c.traffic?.[col.key], col.kind, currencySymbol)}</td>)
                     ) : metricMode === 'media' ? (
                       <>
                         <td className="px-6 py-4 text-gray-600 tabular-nums">{fmtN(c.impressions)}</td>

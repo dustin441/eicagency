@@ -1,16 +1,18 @@
 'use client';
 
+import { paidConversionText, type PaidConversionType } from '@/lib/spartaco-paid-conversion-labels';
 import { useState } from 'react';
 import type { TrafficBreakdownRow } from '@/services/spartaco-product-analytics';
 import { fmtCurrency, fmtNumber } from '@/lib/utils';
 
 type Props = {
   rows: TrafficBreakdownRow[];
+  paidConversionType?: PaidConversionType;
 };
 
 const PAGE_SIZE = 5;
 
-export default function WrapupSourceMediumTable({ rows }: Props) {
+export default function WrapupSourceMediumTable({ rows, paidConversionType }: Props) {
   const [page, setPage] = useState(0);
   if (rows.length === 0) return null;
 
@@ -37,7 +39,7 @@ export default function WrapupSourceMediumTable({ rows }: Props) {
               <th className="pb-3 pr-4">Channel</th>
               <th className="pb-3 pr-4 text-right">Sessions</th>
               <th className="pb-3 pr-4 text-right">Engaged sessions</th>
-              <th className="pb-3 pr-4 text-right">Leads</th>
+              <th className="pb-3 pr-4 text-right">{paidConversionText('Leads', paidConversionType)}</th>
               <th className="pb-3 pr-4 text-right">Online sales</th>
               <th className="pb-3 text-right">Online revenue</th>
             </tr>
@@ -61,7 +63,7 @@ export default function WrapupSourceMediumTable({ rows }: Props) {
       </div>
       <div className="mt-4 flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs leading-relaxed text-gray-500">
-          Showing {start + 1}–{Math.min(start + PAGE_SIZE, rows.length)} of {rows.length} source/medium rows. Leads are tracked ad-platform conversions; online sales/revenue are GA4 eCommerce purchases.
+          Showing {start + 1}–{Math.min(start + PAGE_SIZE, rows.length)} of {rows.length} source/medium rows. {paidConversionText('Leads', paidConversionType)} are tracked ad-platform conversions; online sales/revenue are GA4 eCommerce purchases.
         </p>
         {totalPages > 1 && (
           <div className="flex items-center gap-2">

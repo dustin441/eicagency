@@ -12,6 +12,7 @@ export const ga4ExcludedRowSchema = z.object({
   source: z.string().min(1),
   medium: z.string().min(1),
   channelGroup: z.string().min(1),
+  keepOccurrences: z.literal(1).optional(),
 }).strict();
 export type Ga4ExcludedRow = z.infer<typeof ga4ExcludedRowSchema>;
 
@@ -65,7 +66,8 @@ export function validateGa4ExcludedRows(config: Scope): void {
 export function filterGa4ExcludedRows<T extends Row>(config: Scope, rows: T[]): T[] {
   validateGa4ExcludedRows(config);
   if (!config.ga4ExcludedRows?.length) return rows;
-  const excluded = new Set(config.ga4ExcludedRows.map(excludedKey));
+  const excluded = new Map(config.ga4ExcludedRows.map(row => [excludedKey(row), row]));
+  const retained = new Map<string, string>();
   return rows.filter(row => {
     // A changed/dynamic projection must not silently defeat reconciliation.
     if (typeof row.date !== 'string' || typeof row.page_path !== 'string' ||
@@ -73,8 +75,20 @@ export function filterGa4ExcludedRows<T extends Row>(config: Scope, rows: T[]): 
         !Object.hasOwn(row, 'ga4_default_channel_group')) {
       throw new Error('Missing GA4 reconciliation dimensions');
     }
-    return !excluded.has(key([
+    const rowKey = key([
       row.date, row.page_path, row.ga4_source, row.ga4_medium, row.ga4_default_channel_group,
-    ]));
+    ]);
+    const exclusion = excluded.get(rowKey);
+    if (!exclusion) return true;
+    if (exclusion.keepOccurrences !== 1) return false;
+    // Flat JSON projections: compare every value, independent of property order.
+    const signature = JSON.stringify(Object.entries(row).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0));
+    const previous = retained.get(rowKey);
+    if (previous !== undefined) {
+      if (previous !== signature) throw new Error('Conflicting GA4 reconciliation rows');
+      return false;
+    }
+    retained.set(rowKey, signature);
+    return true;
   });
 }

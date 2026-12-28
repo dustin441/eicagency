@@ -67,6 +67,8 @@ export type SpartacoWrapupConfig = {
   includeLeadCampaignPurchases?: boolean;
   /** Opt in only after native action-level proof that Sales-row conversions are leads. */
   includeSalesCampaignLeads?: boolean;
+  /** Verified report-wide Meta capture destination; omitted preserves legacy classification. */
+  metaLeadCaptureType?: 'website' | 'instant_form';
   metaAdNameIncludes?: string[];
   metaAdsetNameIncludes?: string[];
 };
@@ -3250,12 +3252,26 @@ async function buildPaidOverview(
   };
 }
 
-function leadBucketForAd(row: WrapupAdRow): Pick<LeadCaptureBreakdownRow, 'key' | 'label' | 'description'> {
+function leadBucketForAd(row: WrapupAdRow, metaLeadCaptureType?: SpartacoWrapupConfig['metaLeadCaptureType']): Pick<LeadCaptureBreakdownRow, 'key' | 'label' | 'description'> {
   const campaign = (row.campaign_name ?? '').toLowerCase();
   const channel = (row.ad_channel ?? '').toLowerCase();
   const origem = (row.ad_origem ?? '').toLowerCase();
 
   if (channel.includes('meta') || origem.includes('meta') || campaign.includes('[lead]') && (campaign.includes('facebook') || channel.includes('meta'))) {
+    if (metaLeadCaptureType === 'website') {
+      return {
+        key: 'meta_website_conversions',
+        label: 'Meta Website Conversions',
+        description: 'Website-driving Meta conversion campaign. CPL is based on tracked website conversions, not native instant-form leads.',
+      };
+    }
+    if (metaLeadCaptureType === 'instant_form') {
+      return {
+        key: 'facebook_lead_ads',
+        label: 'Facebook Lead Ads',
+        description: 'Native Meta/Facebook lead forms: lower-friction and usually lower CPL.',
+      };
+    }
     if (campaign.includes('hot rodder') && campaign.includes('[website lead]')) {
       return {
         key: 'meta_website_conversions',
@@ -3330,10 +3346,10 @@ function leadBucketForAd(row: WrapupAdRow): Pick<LeadCaptureBreakdownRow, 'key' 
   };
 }
 
-function buildLeadCaptureBreakdown(data: WrapupAdRow[], includeSalesCampaignLeads = false): LeadCaptureBreakdownRow[] {
+function buildLeadCaptureBreakdown(data: WrapupAdRow[], includeSalesCampaignLeads = false, metaLeadCaptureType?: SpartacoWrapupConfig['metaLeadCaptureType']): LeadCaptureBreakdownRow[] {
   const buckets = new Map<LeadCaptureBreakdownRow['key'], LeadCaptureBreakdownRow>();
   for (const row of data.filter((campaign) => campaign.type === 'LEAD' || includeSalesCampaignLeads)) {
-    const bucket = leadBucketForAd(row);
+    const bucket = leadBucketForAd(row, metaLeadCaptureType);
     const existing = buckets.get(bucket.key) ?? {
       ...bucket,
       impressions: 0,
@@ -3430,7 +3446,7 @@ export async function loadSpartacoProductWrapup(slug: string): Promise<SpartacoP
     fetchWrapupGscRows(config, config.beforeStart, config.afterEnd),
   ]);
   const duringCampaignAdRows = await fetchCampaignAdRows(config, config.campaignStart, config.campaignEnd);
-  const leadCaptureBreakdown = buildLeadCaptureBreakdown(duringCampaignAdRows, config.includeSalesCampaignLeads);
+  const leadCaptureBreakdown = buildLeadCaptureBreakdown(duringCampaignAdRows, config.includeSalesCampaignLeads, config.metaLeadCaptureType);
 
   const duringCampaignAdSummary = summarizeCampaignAdRows(
     duringCampaignAdRows,

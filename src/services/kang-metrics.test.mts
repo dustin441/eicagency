@@ -1,12 +1,55 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregateKangRows, kangDateRange, fetchKangPages, type KangRow } from './kang-metrics.ts';
+import { aggregateKangRows, kangDateRange, fetchKangPages, kangConversions, KANG_CONVERSION_ACTION, type KangRow } from './kang-metrics.ts';
+
+test('canonical native action excludes aliases and preserves missing, zero and malformed coverage', () => {
+  const canonical = { action_type: KANG_CONVERSION_ACTION, value: '3' };
+  assert.equal(kangConversions([canonical, { action_type: 'lead', value: '3' }, { action_type: 'onsite_web_lead', value: '3' }, { action_type: 'offsite_conversion.fb_pixel_initiate_checkout', value: '8' }]), 3);
+  assert.equal(kangConversions([]), 0);
+  assert.equal(kangConversions([{ action_type: 'landing_page_view', value: '8' }]), 0);
+  for (const input of [null, undefined, {}, [null], [{ action_type: KANG_CONVERSION_ACTION, value: true }], [canonical, canonical], [{ action_type: KANG_CONVERSION_ACTION, value: 'invalid' }]]) assert.equal(kangConversions(input), null);
+  assert.equal(kangDateRange({}, new Date('2026-12-28T18:00:00Z')).start, '2026-12-09');
+});
 
 const row = (overrides: Partial<KangRow> = {}): KangRow => ({
   account_id: 'a', date: '2026-11-19', campaign_id: 'c', campaign_name: 'Traffic',
   adset_id: 's', adset_name: 'Local', ad_id: '1', ad_name: 'Wings',
   impressions: 100, clicks: 30, link_clicks: 10, cost: '20.50', landing_page_views: 5,
   updated_at: '2026-11-24T09:00:00Z', ...overrides,
+});
+
+test('conversions preserve missing, true zero, invalid and mixed coverage', () => {
+  for (const value of [undefined, null, '', ' ', 'invalid', -1]) {
+    const result = aggregateKangRows([row({ conversions: value })]);
+    assert.equal(result.summary.conversions, null);
+    assert.equal(result.summary.costPerConversion, null);
+    assert.equal(result.summary.conversionRate, null);
+  }
+  assert.equal(aggregateKangRows([]).summary.conversions, null);
+  const zero = aggregateKangRows([row({ conversions: '0' })]).summary;
+  assert.equal(zero.conversions, 0);
+  assert.equal(zero.costPerConversion, null);
+  assert.equal(zero.conversionRate, 0);
+  const mixed = aggregateKangRows([row({ conversions: 2 }), row()]);
+  assert.equal(mixed.summary.conversions, null);
+  assert.equal(mixed.summary.cost, 41);
+  assert.equal(mixed.summary.costPerConversion, null);
+});
+
+test('conversion ratios are weighted at every hierarchy and daily, action labels are never guessed', () => {
+  const result = aggregateKangRows([row({ conversions: '2', conversion_action_type: 'synthetic_event' }), row({ conversions: 8, cost: 39.5, link_clicks: 30, conversion_action_type: 'synthetic_event' })]);
+  for (const metric of [result.summary, ...result.campaigns, ...result.adsets, ...result.ads, ...result.daily]) {
+    assert.equal(metric.conversions, 10);
+    assert.equal(metric.costPerConversion, 6);
+    assert.equal(metric.conversionRate, 25);
+    assert.equal(metric.conversion_action_type, 'synthetic_event');
+  }
+  assert.equal(aggregateKangRows([row({ conversions: 1 })]).summary.conversion_action_type, null);
+  const inconsistent = aggregateKangRows([row({ conversions: 2, conversion_action_type: 'synthetic_a' }), row({ conversions: 1, conversion_action_type: 'synthetic_b' })]).summary;
+  assert.equal(inconsistent.conversions, null);
+  assert.equal(inconsistent.costPerConversion, null);
+  assert.equal(inconsistent.conversion_action_type, null);
+  assert.equal(aggregateKangRows([row({ conversions: 1, link_clicks: 0 })]).summary.conversionRate, null);
 });
 
 test('aggregates weighted link metrics, not all clicks or averages of rates', () => {

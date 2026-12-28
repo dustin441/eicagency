@@ -253,7 +253,7 @@ const CLIENTS = [
     name: 'Kang Foods',
     defaultHref: '/dashboard/kang',
     links: [
-      { name: 'Meta Traffic', href: '/dashboard/kang', icon: BarChart2 },
+      { name: 'Meta Conversions', href: '/dashboard/kang', icon: BarChart2 },
     ],
   },
   ...BRANDS.map(brand => ({

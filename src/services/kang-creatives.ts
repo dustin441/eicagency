@@ -22,7 +22,7 @@ export function buildKangCreatives(rows: KangRow[], metadata: KangCreativeMetada
       // Required legacy fields are not rendered in traffic mode. Nullable traffic facts below are authoritative.
       spend: ad.cost ?? 0, impressions: ad.impressions ?? 0, clicks: ad.link_clicks ?? 0, leads: 0,
       clicksAvailable: ad.link_clicks !== null,
-      traffic: { spend: ad.cost, impressions: ad.impressions, linkClicks: ad.link_clicks, linkCtr: ad.linkCtr, linkCpc: ad.linkCpc, landingPageViews: ad.landing_page_views, costPerLpv: ad.costPerLpv },
+      traffic: { conversions: ad.conversions, costPerConversion: ad.costPerConversion, conversionRate: ad.conversionRate, spend: ad.cost, impressions: ad.impressions, linkClicks: ad.link_clicks, linkCtr: ad.linkCtr, linkCpc: ad.linkCpc, landingPageViews: ad.landing_page_views, costPerLpv: ad.costPerLpv },
     };
   });
 }

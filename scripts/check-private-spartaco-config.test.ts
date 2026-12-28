@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { gzipSync } from 'node:zlib';
 import { getPrivateSpartacoWrapups } from '../src/services/spartaco-private-wrapups';
 import { getSpartacoWrapups } from '../src/services/spartaco-product-wrapups';
 
+const compressed = (raw: string) => `gzip-base64:${gzipSync(raw).toString('base64')}`;
 const original = process.env.SPARTACO_PRIVATE_WRAPUPS_JSON;
 const fixture = {
   slug: 'synthetic-report', brand: 'Huskie', product: 'Synthetic product', parentProduct: 'Synthetic product',
@@ -29,6 +31,38 @@ test('private configuration is validated, additive, and fails closed without lea
     }
     for (const metaLeadCaptureType of ['unsupported', '', null, true, 1, ['website']]) {
       process.env.SPARTACO_PRIVATE_WRAPUPS_JSON = JSON.stringify([{...fixture, metaLeadCaptureType}]);
+      assert.throws(getPrivateSpartacoWrapups, {message:'Invalid private saved report configuration'});
+    }
+    for (const metaLeadCaptureType of ['website', 'instant_form']) {
+      const reports = [{...blended, metaLeadCaptureType, executiveSummary: 'Synthetic Unicode café ✓', socialProductNames: ['Synthetic exact product']}];
+      const json = JSON.stringify(reports);
+      process.env.SPARTACO_PRIVATE_WRAPUPS_JSON = json;
+      const plain = getPrivateSpartacoWrapups();
+      process.env.SPARTACO_PRIVATE_WRAPUPS_JSON = compressed(json);
+      const decoded = getPrivateSpartacoWrapups();
+      assert.deepEqual(decoded, plain);
+      assert.deepEqual(decoded, reports);
+      assert.strictEqual(getPrivateSpartacoWrapups(), decoded);
+      process.env.SPARTACO_PRIVATE_WRAPUPS_JSON = json;
+      assert.deepEqual(getPrivateSpartacoWrapups(), reports);
+    }
+    const validGzip = gzipSync(JSON.stringify([fixture]));
+    const corruptGzip = Buffer.from(validGzip);
+    corruptGzip[corruptGzip.length - 8] ^= 1;
+    for (const raw of [
+      'gzip-base64:', 'gzip-base64:!!!!', 'gzip-base64:Zg', 'gzip-base64:Zh==',
+      'gzip-base64:AA=A', 'gzip-base64:====', 'gzip-base64:AA-_',
+      `${compressed('[]')}\n`, `${compressed('[]')}!`,
+      `gzip-base64:${Buffer.from('not gzip').toString('base64')}`,
+      `gzip-base64:${validGzip.subarray(0, -1).toString('base64')}`,
+      `gzip-base64:${corruptGzip.toString('base64')}`,
+      compressed(' '.repeat(1024 * 1024) + '[]'),
+      compressed('synthetic invalid JSON'), compressed('{}'),
+      compressed(JSON.stringify([fixture, fixture])),
+      compressed(JSON.stringify([{...fixture, unexpected: 'synthetic secret'}])),
+      compressed(JSON.stringify([{...fixture, metaLeadCaptureType: 'unsupported'}])),
+    ]) {
+      process.env.SPARTACO_PRIVATE_WRAPUPS_JSON = raw;
       assert.throws(getPrivateSpartacoWrapups, {message:'Invalid private saved report configuration'});
     }
     const scopedSocial = {...fixture, socialProductNames: ['Synthetic exact product']};

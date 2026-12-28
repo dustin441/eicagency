@@ -1,4 +1,5 @@
 import 'server-only';
+import { gunzipSync } from 'node:zlib';
 import { z } from 'zod';
 import { gscPageSnapshotSchema, validateGscPageSnapshot } from '@/lib/spartaco-gsc-page-snapshot';
 import { ga4ExcludedRowSchema, validateGa4ExcludedRows } from '@/lib/spartaco-ga4-row-exclusions';
@@ -56,7 +57,16 @@ export function getPrivateSpartacoWrapups(): SpartacoWrapupConfig[] {
   if (!raw) return [];
   if (raw === cachedRaw && cachedReports) return cachedReports;
   try {
-    const reports = schema.parse(JSON.parse(raw));
+    let json = raw;
+    if (raw.startsWith('gzip-base64:')) {
+      const encoded = raw.slice('gzip-base64:'.length);
+      // Buffer's decoder is permissive, so require canonical padded base64.
+      if (!encoded || encoded.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(encoded)) throw new Error();
+      const compressed = Buffer.from(encoded, 'base64');
+      if (compressed.toString('base64') !== encoded) throw new Error();
+      json = gunzipSync(compressed, { maxOutputLength: 1024 * 1024 }).toString('utf8');
+    }
+    const reports = schema.parse(JSON.parse(json));
     if (new Set(reports.map(report => report.slug)).size !== reports.length) throw new Error();
     cachedRaw = raw;
     cachedReports = reports;

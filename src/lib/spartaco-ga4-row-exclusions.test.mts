@@ -19,6 +19,28 @@ test('opt-in only; preserve array identity without exclusions', () => {
   assert.equal(filterGa4ExcludedRows({ ...scope, ga4ExcludedRows: [] }, rows), rows);
   assert.equal(filterGa4ExcludedRows(scope, rows).length, 0);
 });
+test('keep one exact projection occurrence, regardless of property order, without blanket deduplication', () => {
+  const keepOne = { ...scope, ga4ExcludedRows: [{ ...exclusion, keepOccurrences: 1 as const }] };
+  const reordered = Object.fromEntries(Object.entries(row).reverse()) as typeof row;
+  const otherChannel = { ...row, ga4_default_channel_group: 'Other' };
+  const input = [row, otherChannel, reordered, { ...row }, { ...otherChannel }];
+  const result = filterGa4ExcludedRows(keepOne, input);
+  assert.deepEqual(result, [row, otherChannel, otherChannel]);
+  assert.equal(result[0], row);
+  assert.equal(input.length, 5);
+  assert.deepEqual(filterGa4ExcludedRows(keepOne, [row]), [row]);
+  assert.deepEqual(filterGa4ExcludedRows(keepOne, []), []);
+});
+test('keep one rejects conflicting metrics and other projection values with a generic error', () => {
+  const keepOne = { ...scope, ga4ExcludedRows: [{ ...exclusion, keepOccurrences: 1 as const }] };
+  for (const conflicting of [{ ...row, ga4_sessions: 8 }, { ...row, extra: 'synthetic-secret' }]) {
+    for (const rows of [[row, conflicting], [conflicting, row], [row, { ...row }, conflicting]]) {
+      assert.throws(() => filterGa4ExcludedRows(keepOne, rows), {
+        name: 'Error', message: 'Conflicting GA4 reconciliation rows',
+      });
+    }
+  }
+});
 test('exact five-dimensional matching, no trailing slash/case/null normalization', () => {
   const survivors = [
     { ...row, date: '2026-02-05' }, { ...row, page_path: '/synthetic/' },
@@ -31,6 +53,40 @@ test('reject strict shape, invalid calendar dates, null and blank dimension valu
   for (const invalid of [{ ...exclusion, extra: true }, { ...exclusion, date: '2026-02-30' },
     { ...exclusion, source: null }, { ...exclusion, medium: '' }, { ...exclusion, pagePath: 'synthetic' }]) {
     assert.equal(ga4ExcludedRowSchema.safeParse(invalid).success, false);
+  }
+});
+test('keepOccurrences accepts only optional literal one', () => {
+  assert.equal(ga4ExcludedRowSchema.safeParse(exclusion).success, true);
+  assert.equal(ga4ExcludedRowSchema.safeParse({ ...exclusion, keepOccurrences: 1 }).success, true);
+  for (const keepOccurrences of [0, 2, -1, 1.5, '1', null, true]) {
+    assert.equal(ga4ExcludedRowSchema.safeParse({ ...exclusion, keepOccurrences }).success, false);
+  }
+});
+test('keep one preserves period/path validation and rejects duplicate keys across modes', () => {
+  const keepOne = { ...exclusion, keepOccurrences: 1 as const };
+  for (const change of [{ date: '2026-02-03' }, { pagePath: '/other' }]) {
+    assert.throws(() => validateGa4ExcludedRows({ ...scope, ga4ExcludedRows: [{ ...keepOne, ...change }] }));
+  }
+  for (const ga4ExcludedRows of [[keepOne, keepOne], [exclusion, keepOne], [keepOne, exclusion]]) {
+    assert.throws(() => validateGa4ExcludedRows({ ...scope, ga4ExcludedRows }));
+  }
+});
+test('mixed modes exclude all legacy matches even with conflicting projection values', () => {
+  const legacy = { ...exclusion, pagePath: '/legacy' };
+  const mixed = { ...scope, sourceMediumPagePaths: ['/synthetic', '/legacy'],
+    ga4ExcludedRows: [{ ...exclusion, keepOccurrences: 1 as const }, legacy] };
+  const legacyRow = { ...row, page_path: '/legacy' };
+  assert.deepEqual(filterGa4ExcludedRows(mixed, [row, legacyRow, { ...row },
+    { ...legacyRow, ga4_sessions: 9 }]), [row]);
+});
+test('keep one still requires all reconciliation dimensions on every projected row', () => {
+  const keepOne = { ...scope, ga4ExcludedRows: [{ ...exclusion, keepOccurrences: 1 as const }] };
+  for (const dimension of ['date', 'page_path', 'ga4_source', 'ga4_medium', 'ga4_default_channel_group'] as const) {
+    const missing = { ...row };
+    delete (missing as Partial<typeof row>)[dimension];
+    assert.throws(() => filterGa4ExcludedRows(keepOne, [row, missing]), {
+      message: 'Missing GA4 reconciliation dimensions',
+    });
   }
 });
 test('reject out-of-scope dates, period gaps, paths and duplicate keys', () => {

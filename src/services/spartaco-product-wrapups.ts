@@ -3398,9 +3398,9 @@ export function getSpartacoWrapup(slug: string): SpartacoWrapupConfig | null {
 // Fixed campaign windows are identical for dashboard and PDF. Reuse the same
 // short-lived snapshot rather than repeating the full warehouse workload on click.
 // Both callers authorize Spartaco access before invoking this tenant-specific loader.
-// v4 starts a fresh snapshot after durable creative assets are added; previous
-// snapshots can retain expired external image URLs across deployments.
-const cachedProductWrapup = unstable_cache(loadSpartacoProductWrapup, ['spartaco-product-wrapup-v4'], { revalidate: 300 });
+// v5 starts a fresh snapshot for reviewed social post IDs, keeping metrics and
+// corrected social narratives together instead of serving a previous snapshot.
+const cachedProductWrapup = unstable_cache(loadSpartacoProductWrapup, ['spartaco-product-wrapup-v5-social-post-recovery'], { revalidate: 300 });
 export async function fetchSpartacoProductWrapup(slug: string): Promise<SpartacoProductWrapup | null> {
   return cachedProductWrapup(slug);
 }

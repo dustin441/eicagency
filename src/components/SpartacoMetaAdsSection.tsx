@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useSpartacoPdf } from './SpartacoPdfContext';
 import { MetaAdPreviews } from '@/components/AdPreviews';
 import type { MetaCreative } from '@/services/analytics';
 import type { SpartacoMetaAd, SpartacoMode } from '@/services/spartaco-analytics';
@@ -35,16 +36,20 @@ export default function SpartacoMetaAdsSection({
   mode: SpartacoMode;
   ads: SpartacoMetaAd[];
 }) {
+  const pdf = useSpartacoPdf();
   if (ads.length === 0) return null;
 
   const creatives: MetaCreative[] = ads.map((ad) => toMetaCreative(ad, mode));
 
   return (
-    <MetaAdPreviews
-      creatives={creatives}
-      title={`${brand} Meta Ads`}
-      description={mode === 'LEAD' ? 'Brand-level Meta creative performance' : 'Brand-level Meta sales creative performance'}
-      advertiserName={brand}
-    />
+    <div data-spartaco-paid-creatives>
+      <MetaAdPreviews
+        creatives={creatives}
+        previewLimit={pdf ? null : 12}
+        title={`${brand} Meta Ads`}
+        description={mode === 'LEAD' ? 'Brand-level Meta creative performance' : 'Brand-level Meta sales creative performance'}
+        advertiserName={brand}
+      />
+    </div>
   );
 }

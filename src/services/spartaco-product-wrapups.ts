@@ -52,6 +52,8 @@ export type SpartacoWrapupConfig = {
   socialProductNames?: string[];
   /** Verified post IDs override product labels; [] deliberately means no verified social posts. */
   socialPostIds?: string[];
+  /** Reviewed UTC publication dates, only for explicitly selected social post IDs. */
+  socialPostDates?: Record<string, string>;
   /** Exact canonical URLs used to keep campaign GSC metrics from inheriting a broad parent-product bucket. */
   gscPageUrls?: string[];
   /** Final native page/day observations, separate from query-visible keyword counts. */
@@ -2512,17 +2514,24 @@ async function fetchWrapupSocialRows(
   if (postIds !== undefined && postIds.length === 0) return [];
   if (postIds === undefined && !config.socialProductNames?.length) return null;
   const supabase = createSpartacoSupabaseClient();
-  const { data, error } = await supabase
+  const dates = config.socialPostDates;
+  let query = supabase
     .from('spartaco_master_products')
     .select('date,social_post_id,social_impressions,social_interactions,social_engagement')
     .eq('source', 'social')
     .eq('brand', config.brand)
-    .gte('date', start)
-    .lte('date', end)
-    .in(postIds !== undefined ? 'social_post_id' : 'monday_product', postIds ?? config.socialProductNames!)
-    .limit(10000);
+    .in(postIds !== undefined ? 'social_post_id' : 'monday_product', postIds ?? config.socialProductNames!);
+  // Only reviewed exact-ID configurations may bypass the legacy date window.
+  // Fetch once per selection, never OR in product rows or query the broad brand.
+  const overrideDates = postIds !== undefined && dates !== undefined;
+  if (!overrideDates) query = query.gte('date', start).lte('date', end);
+  const { data, error } = await query.limit(10000);
   if (error) throw error;
-  return (data ?? []) as WrapupSocialRow[];
+  const rows = (data ?? []) as WrapupSocialRow[];
+  if (!overrideDates) return rows;
+  return rows.map(row => row.social_post_id && Object.hasOwn(dates, row.social_post_id)
+    ? { ...row, date: dates[row.social_post_id] } : row)
+    .filter(row => row.date !== null && row.date >= start && row.date <= end);
 }
 
 async function fetchWrapupGscRows(
@@ -3398,9 +3407,8 @@ export function getSpartacoWrapup(slug: string): SpartacoWrapupConfig | null {
 // Fixed campaign windows are identical for dashboard and PDF. Reuse the same
 // short-lived snapshot rather than repeating the full warehouse workload on click.
 // Both callers authorize Spartaco access before invoking this tenant-specific loader.
-// v6 keeps reviewed social metrics, corrected narratives and restored local
-// creative assets together instead of serving a previous snapshot.
-const cachedProductWrapup = unstable_cache(loadSpartacoProductWrapup, ['spartaco-product-wrapup-v6-social-post-recovery-assets'], { revalidate: 300 });
+// v7 invalidates snapshots that assigned reviewed social posts to legacy dates.
+const cachedProductWrapup = unstable_cache(loadSpartacoProductWrapup, ['spartaco-product-wrapup-v7-native-social-dates'], { revalidate: 300 });
 export async function fetchSpartacoProductWrapup(slug: string): Promise<SpartacoProductWrapup | null> {
   return cachedProductWrapup(slug);
 }

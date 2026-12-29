@@ -105,6 +105,43 @@ test('legacy product-only and default selection are unchanged', async () => {
   assert.equal(api.withExactSocial(baseline, null), baseline);
 });
 
+test('publication overrides precede period selection and drive the real loader timeline without changing other sources', async () => {
+  const warehouse = [
+    social('enter', '2025-12-31'), // Previously excluded by the SQL date window.
+    social('move', '2026-01-03'), // During -> before, also a day boundary.
+    social('leave', '2026-01-06'),
+    social('partial', '2026-01-04'), // Unmapped dates retain the stored date.
+    social('neighbor', '2026-01-03', { monday_product: 'Synthetic product' }),
+    social('enter', '2025-12-31', { brand: 'Ronin' }),
+    social('enter', '2025-12-31', { source: 'ads' }),
+  ];
+  const scoped = { ...config, socialPostIds: ['enter', 'move', 'leave', 'partial'],
+    socialPostDates: { enter: '2026-01-01', move: '2026-01-02', leave: '2026-01-07' } };
+  const { api, queries } = harness(scoped, warehouse);
+  const selected = await api.fetchWrapupSocialRows(scoped, config.beforeStart, config.afterEnd);
+  assert.deepEqual(plain(selected), [
+    { ...warehouse[0], date: '2026-01-01' }, { ...warehouse[1], date: '2026-01-02' }, warehouse[3],
+  ]);
+  assert.deepEqual(warehouse.map(row => row.date), ['2025-12-31', '2026-01-03', '2026-01-06', '2026-01-04', '2026-01-03', '2025-12-31', '2025-12-31']);
+  const report = await api.loadSpartacoProductWrapup(config.slug);
+  assert.ok(report);
+  assert.deepEqual(plain(report.periods.map(p => [p.summary.social_post_count, p.summary.social_impressions])), [[2, 200], [1, 100], [0, 0]]);
+  const original = await harness({ ...config, socialPostIds: scoped.socialPostIds }, warehouse).api.loadSpartacoProductWrapup(config.slug);
+  assert.ok(original);
+  assert.deepEqual(plain(report.periods.map(p => p.summary.ga4_sessions)), plain(original.periods.map(p => p.summary.ga4_sessions)));
+  assert.deepEqual(plain(report.fullWindowTimeSeries.map(p => p.social_post_count)), [1, 1, 0, 1, 0, 0]);
+  assert.equal(report.fullWindowTimeSeries.reduce((n, p) => n + p.social_impressions, 0), 300);
+  assert.ok(queries.every(q => q.column === 'social_post_id'));
+  assert.deepEqual(plain(await api.fetchWrapupSocialRows({ ...scoped, socialPostIds: [], socialPostDates: {} }, config.beforeStart, config.afterEnd)), []);
+});
+
+test('partial publication overrides discard undated rows unless explicitly repaired', async () => {
+  const warehouse = [social('repair', 'unused', { date: null }), social('undated', 'unused', { date: null })];
+  const { api } = harness(config, warehouse);
+  const scoped = { ...config, socialPostIds: ['repair', 'undated'], socialPostDates: { repair: '2026-01-03' } };
+  assert.deepEqual(plain(await api.fetchWrapupSocialRows(scoped, config.beforeStart, config.afterEnd)), [{ ...warehouse[0], date: '2026-01-03' }]);
+});
+
 test('summary recomputes the interaction/impression rate and clears stale rates for zero impressions', () => {
   const { api } = harness(config);
   const summary = api.withExactSocial(baseline, rows.slice(1, 3));

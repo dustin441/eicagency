@@ -33,6 +33,7 @@ const schema = z.array(z.object({
   // Empty is deliberate: no verified posts, never fall back to product labels.
   socialPostIds: z.array(z.string().min(1).max(256).regex(/^\S+$/))
     .max(500).refine(ids => new Set(ids).size === ids.length).optional(),
+  socialPostDates: z.record(z.string(), date).optional(),
   paidMetricsSource: z.enum(['campaign', 'campaign_with_meta_ads']).optional(),
   includeLeadCampaignPurchases: z.boolean().optional(),
   includeSalesCampaignLeads: z.boolean().optional(),
@@ -44,6 +45,12 @@ const schema = z.array(z.object({
   report.campaignStart <= report.campaignEnd && report.campaignEnd < report.afterStart &&
   report.afterStart <= report.afterEnd,
 ).superRefine((report, ctx) => {
+  // A partial map is allowed: missing IDs retain their stored date. Extra IDs
+  // and maps without an explicit selection fail closed, never broaden scope.
+  if (report.socialPostDates !== undefined && (report.socialPostIds === undefined ||
+    Object.keys(report.socialPostDates).some(id => !report.socialPostIds!.includes(id)))) {
+    ctx.addIssue({ code: 'custom', message: 'Invalid private social publication dates' });
+  }
   try { validateGa4ExcludedRows(report); } catch {
     ctx.addIssue({ code: 'custom', message: 'Invalid private GA4 row exclusions' });
   }

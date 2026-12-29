@@ -79,6 +79,26 @@ test('private configuration is validated, additive, and fails closed without lea
         assert.throws(getPrivateSpartacoWrapups, {message:'Invalid private saved report configuration'});
       }
     }
+    // Dates are opt-in, only for explicitly selected IDs. Partial maps retain stored dates.
+    for (const socialPostDates of [{}, { a: '2024-02-29' }, { a: '2026-01-01', b: '2026-03-25' }]) {
+      const reports = [{ ...fixture, socialPostIds: ['a', 'b'], socialPostDates }];
+      for (const raw of [JSON.stringify(reports), compressed(JSON.stringify(reports))]) {
+        process.env.SPARTACO_PRIVATE_WRAPUPS_JSON = raw;
+        assert.deepEqual(getPrivateSpartacoWrapups(), reports);
+      }
+    }
+    for (const invalid of [
+      { socialPostDates: {} },
+      { socialPostIds: [], socialPostDates: { a: '2026-01-01' } },
+      ...[null, [], '2026-01-01', { unknown: '2026-01-01' }, { a: '2026-02-29' },
+        { a: '2026-02-30' }, { a: '2026-13-01' }, { a: '2026-1-01' }, { a: 20260101 }]
+        .map(socialPostDates => ({ socialPostIds: ['a'], socialPostDates })),
+    ]) {
+      for (const raw of [JSON.stringify([{ ...fixture, ...invalid }]), compressed(JSON.stringify([{ ...fixture, ...invalid }]))]) {
+        process.env.SPARTACO_PRIVATE_WRAPUPS_JSON = raw;
+        assert.throws(getPrivateSpartacoWrapups, { message: 'Invalid private saved report configuration' });
+      }
+    }
     const scopedSocial = {...fixture, socialProductNames: ['Synthetic exact product']};
     process.env.SPARTACO_PRIVATE_WRAPUPS_JSON = JSON.stringify([scopedSocial]);
     assert.deepEqual(getPrivateSpartacoWrapups(), [scopedSocial]);

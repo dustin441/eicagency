@@ -74,6 +74,26 @@ body {
     padding-bottom: 0 !important;
   }
 
+  /* Only the Spartaco paid gallery: allow room for longer ad copy and metrics
+     on landscape A4, then keep each creative and its footer together. */
+  [data-spartaco-pdf-ready] [data-spartaco-paid-creatives] {
+    zoom: 0.95;
+  }
+
+  [data-spartaco-pdf-ready] [data-spartaco-paid-creatives] > div {
+    overflow: visible !important;
+  }
+
+  [data-spartaco-pdf-ready] [data-spartaco-paid-creatives] > div > .grid {
+    padding-bottom: 0 !important;
+  }
+
+  [data-spartaco-pdf-ready] [data-spartaco-paid-creatives] > div > .grid > div {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    transform: none !important;
+  }
+
   [data-prepass-ata-pdf-ready] {
     /* Fit adjacent ATA recap sections together and avoid mostly blank pages. */
     zoom: 0.82;

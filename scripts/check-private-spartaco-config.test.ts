@@ -65,6 +65,20 @@ test('private configuration is validated, additive, and fails closed without lea
       process.env.SPARTACO_PRIVATE_WRAPUPS_JSON = raw;
       assert.throws(getPrivateSpartacoWrapups, {message:'Invalid private saved report configuration'});
     }
+    // [] deliberately opts out of unverified social, rather than inheriting product rows.
+    for (const socialPostIds of [[], ['synthetic-post:1', 'synthetic-post_2'], Array.from({ length: 500 }, (_, i) => `synthetic-${i}`), ['x'.repeat(256)]]) {
+      const reports = [{...fixture, socialProductNames: ['Synthetic exact product'], socialPostIds}];
+      for (const raw of [JSON.stringify(reports), compressed(JSON.stringify(reports))]) {
+        process.env.SPARTACO_PRIVATE_WRAPUPS_JSON = raw;
+        assert.deepEqual(getPrivateSpartacoWrapups(), reports);
+      }
+    }
+    for (const socialPostIds of [null, 'synthetic-post', [1], [''], ['   '], [' synthetic-post'], ['synthetic-post '], ['synthetic\npost'], ['x'.repeat(257)], ['duplicate', 'duplicate'], Array.from({ length: 501 }, (_, i) => `synthetic-${i}`)]) {
+      for (const raw of [JSON.stringify([{...fixture, socialPostIds}]), compressed(JSON.stringify([{...fixture, socialPostIds}]))]) {
+        process.env.SPARTACO_PRIVATE_WRAPUPS_JSON = raw;
+        assert.throws(getPrivateSpartacoWrapups, {message:'Invalid private saved report configuration'});
+      }
+    }
     const scopedSocial = {...fixture, socialProductNames: ['Synthetic exact product']};
     process.env.SPARTACO_PRIVATE_WRAPUPS_JSON = JSON.stringify([scopedSocial]);
     assert.deepEqual(getPrivateSpartacoWrapups(), [scopedSocial]);

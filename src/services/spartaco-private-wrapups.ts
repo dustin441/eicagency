@@ -30,6 +30,9 @@ const schema = z.array(z.object({
   recommendations: z.array(text), caveats: z.array(text),
   emailSearchTerms: z.array(text).optional(),
   socialProductNames: z.array(text).min(1).optional(),
+  // Empty is deliberate: no verified posts, never fall back to product labels.
+  socialPostIds: z.array(z.string().min(1).max(256).regex(/^\S+$/))
+    .max(500).refine(ids => new Set(ids).size === ids.length).optional(),
   paidMetricsSource: z.enum(['campaign', 'campaign_with_meta_ads']).optional(),
   includeLeadCampaignPurchases: z.boolean().optional(),
   includeSalesCampaignLeads: z.boolean().optional(),

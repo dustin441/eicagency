@@ -50,6 +50,8 @@ export type SpartacoWrapupConfig = {
 
   /** Exact Monday-product labels used to keep campaign social from inheriting a broad parent bucket. */
   socialProductNames?: string[];
+  /** Verified post IDs override product labels; [] deliberately means no verified social posts. */
+  socialPostIds?: string[];
   /** Exact canonical URLs used to keep campaign GSC metrics from inheriting a broad parent-product bucket. */
   gscPageUrls?: string[];
   /** Final native page/day observations, separate from query-visible keyword counts. */
@@ -2506,7 +2508,9 @@ async function fetchWrapupSocialRows(
   start: string,
   end: string,
 ): Promise<WrapupSocialRow[] | null> {
-  if (!config.socialProductNames?.length) return null;
+  const postIds = config.socialPostIds;
+  if (postIds !== undefined && postIds.length === 0) return [];
+  if (postIds === undefined && !config.socialProductNames?.length) return null;
   const supabase = createSpartacoSupabaseClient();
   const { data, error } = await supabase
     .from('spartaco_master_products')
@@ -2515,7 +2519,7 @@ async function fetchWrapupSocialRows(
     .eq('brand', config.brand)
     .gte('date', start)
     .lte('date', end)
-    .in('monday_product', config.socialProductNames)
+    .in(postIds !== undefined ? 'social_post_id' : 'monday_product', postIds ?? config.socialProductNames!)
     .limit(10000);
   if (error) throw error;
   return (data ?? []) as WrapupSocialRow[];
@@ -2542,11 +2546,14 @@ async function fetchWrapupGscRows(
 }
 
 function summarizeSocial(rows: WrapupSocialRow[]) {
+  const impressions = rows.reduce((sum, row) => sum + (Number(row.social_impressions) || 0), 0);
+  const interactions = rows.reduce((sum, row) => sum + (Number(row.social_interactions) || 0), 0);
   return {
     social_post_count: new Set(rows.map((row) => row.social_post_id).filter(Boolean)).size,
-    social_impressions: rows.reduce((sum, row) => sum + (Number(row.social_impressions) || 0), 0),
-    social_interactions: rows.reduce((sum, row) => sum + (Number(row.social_interactions) || 0), 0),
+    social_impressions: impressions,
+    social_interactions: interactions,
     social_engagement: rows.reduce((sum, row) => sum + (Number(row.social_engagement) || 0), 0),
+    social_engagement_rate: impressions > 0 ? interactions / impressions : 0,
   };
 }
 
@@ -3391,9 +3398,9 @@ export function getSpartacoWrapup(slug: string): SpartacoWrapupConfig | null {
 // Fixed campaign windows are identical for dashboard and PDF. Reuse the same
 // short-lived snapshot rather than repeating the full warehouse workload on click.
 // Both callers authorize Spartaco access before invoking this tenant-specific loader.
-// v4 starts a fresh snapshot after durable creative assets are added; previous
-// snapshots can retain expired external image URLs across deployments.
-const cachedProductWrapup = unstable_cache(loadSpartacoProductWrapup, ['spartaco-product-wrapup-v4'], { revalidate: 300 });
+// v6 keeps reviewed social metrics, corrected narratives and restored local
+// creative assets together instead of serving a previous snapshot.
+const cachedProductWrapup = unstable_cache(loadSpartacoProductWrapup, ['spartaco-product-wrapup-v6-social-post-recovery-assets'], { revalidate: 300 });
 export async function fetchSpartacoProductWrapup(slug: string): Promise<SpartacoProductWrapup | null> {
   return cachedProductWrapup(slug);
 }

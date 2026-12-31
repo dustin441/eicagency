@@ -366,14 +366,25 @@ const pricingWhiteLabelPaidMediaResource: ResourcePost = {
   description:
     'Learn how to price white label PPC services the right way. Account for hidden agency costs, set a margin goal, and use a simple formula to protect profit.',
   publishedAt: '2026-10-22T12:00:00.000Z',
-  updatedAt: '2026-10-22T12:00:00.000Z',
+  updatedAt: '2026-12-31T18:00:00.000Z',
   imageUrl: '/resources/assets/pricing-white-label-paid-media.svg',
   imageAltText: 'How to price white label PPC services for a healthy agency margin',
   categories: [],
   bodyHTML: `<div class="blog-html" id="blogPostContent">
+<p><strong>How should an agency price white label PPC?</strong> Add the partner's management fee, your team's delivery time, and the tools needed for the account, then divide that total by one minus your target gross margin. Keep the client's media spend separate from the service fee, and scope setup work and add-ons explicitly. The right client price depends on the work and responsibilities, not just a markup on the partner's invoice.</p>
 <p>Adding paid media to your agency's offerings is one of the fastest ways to grow recurring revenue. White labeling makes it even easier: you don't have to hire, train or manage a dedicated ad manager, and you can start selling PPC to your clients almost immediately.</p>
 <p>But there's a trap many agency owners fall into. They take the white label partner's monthly fee, add a markup, and call it a day. On paper, it looks like easy money. In practice, the hours spent selling, communicating, reviewing reports and troubleshooting quietly eat away at the profit until the service barely pays for itself.</p>
 <p>In this episode of the EIC Podcast, Mike Patterson and Dustin break down exactly how to price white label PPC so it adds both revenue and profit. Here's what agency owners need to know.</p>
+<h2>White Label PPC Pricing: Partner Fee, Client Price, and Ad Spend</h2>
+<p>Separate three numbers before comparing quotes: the fee your agency pays a fulfillment partner, the service fee your agency charges its client, and the media budget paid to the advertising platforms. This guide explains how to set your agency's client fee. It is not an EIC rate card or a promise of a particular margin.</p>
+<p>Provider quotes can use a fixed monthly fee, a percentage of media spend, spend-based tiers, or a base fee plus a variable component. Compare the actual scope and any minimums, not the pricing label alone:</p>
+<ul>
+<li><strong>Fixed monthly fee:</strong> establish which platforms, campaigns, reporting, and support are covered, and when a scope change requires a new quote.</li>
+<li><strong>Percentage of spend:</strong> check the minimum fee and recalculate your delivery cost when the media budget changes. A larger ad budget does not automatically cover more client-management time.</li>
+<li><strong>Tiered or hybrid fee:</strong> identify the threshold that changes the fee and what additional work, if any, comes with that change.</li>
+<li><strong>Setup and project fees:</strong> separate onboarding and one-time implementation from recurring management so early work is not hidden in the monthly margin.</li>
+</ul>
+<p>For EIC's delivery scope, review <a href="/white-label-ppc-management">white label PPC management for agencies</a>. Confirm the partner fee and responsibilities for the specific client before setting your resale price.</p>
 <h2>Why “Just Mark It Up” Is the Wrong Way to Price White Label PPC</h2>
 <p>As an agency owner, you already know your time is money. You run a service-based business, and every hour you or your team spend on an account has a cost.</p>
 <p>When you white label paid media, your partner handles the heavy lifting: building campaigns, managing ads and producing reporting. But you still own the client relationship, and that relationship takes time. If you don't factor that time into your price, you're essentially giving it away for free.</p>
@@ -385,7 +396,7 @@ const pricingWhiteLabelPaidMediaResource: ResourcePost = {
 <li><strong>Client communication.</strong> Once the client signs, there's an ongoing stream of emails, Slack messages and check-ins. Someone at your agency has to manage it.</li>
 <li><strong>Reviewing and presenting results.</strong> Your white label partner may supply the reporting, but unless they have a client-facing person working directly with your client, you'll need to review those results, interpret them and present them yourself.</li>
 <li><strong>Meetings.</strong> Joining or running monthly and quarterly client meetings adds up quickly across multiple accounts.</li>
-<li><strong>Creative coordination.</strong> Many white label PPC partners, including EIC, build and launch ads but don't create raw creative assets. Sourcing images, video and copy from the client (or producing them) and getting them to your partner is time your agency absorbs.</li>
+<li><strong>Creative coordination.</strong> Confirm who supplies source assets, develops campaign-ready variations, and secures approvals. EIC can develop concepts and variations from approved source material within the agreed creative scope; original filming, creator sourcing, and expanded production are scope-dependent. Include your agency's coordination time in the delivery cost.</li>
 <li><strong>Approvals.</strong> Ad copy, budgets, landing pages and campaign changes often need client sign-off, and you're usually the one chasing it.</li>
 <li><strong>Answering questions and troubleshooting.</strong> This is often the biggest and least predictable bucket. Clients have questions, issues come up, and someone has to sort them out. Budget generously here.</li>
 <li><strong>Tools and technology.</strong> Don't forget the software you use to deliver the service, such as Slack, project management tools or reporting platforms.</li>
@@ -404,8 +415,8 @@ const pricingWhiteLabelPaidMediaResource: ResourcePost = {
 <p>Once you know your total delivery cost and your margin goal, the pricing formula is simple:</p>
 <blockquote><p><strong>Client price = Total delivery cost ÷ (1 − margin goal)</strong></p></blockquote>
 <p>So if you want a 50% margin, you divide your delivery cost by 0.5. If you want a 40% margin, you divide by 0.6.</p>
-<h2>A Real-World Example: Why $2,000 Might Not Be Enough</h2>
-<p>Here's how the math works in practice.</p>
+<h2>A Worked Example: Why $2,000 Might Not Be Enough</h2>
+<p>The following figures are illustrative, not EIC pricing or a client result. Here's how the math works in practice.</p>
 <ul>
 <li><strong>White label PPC partner fee:</strong> $1,000 per month</li>
 <li><strong>Your agency's time:</strong> 4 hours per month at $75/hour = $300</li>

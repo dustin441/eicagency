@@ -7,7 +7,7 @@ export const whiteLabelPaidMediaWhereToStartResource: ResourcePost = {
   description:
     'The smartest first step for adding white label paid media is to choose one client, build the strategy around their business, and prove the delivery model before you scale.',
   publishedAt: '2026-12-11T17:45:00.000Z',
-  updatedAt: '2026-12-11T17:45:00.000Z',
+  updatedAt: '2026-12-31T18:00:00.000Z',
   imageUrl: '/resources/assets/white-label-paid-media-where-to-start.jpg',
   imageAltText: 'White label paid media for agencies: where to start—choose one client as a smart first step',
   categories: [],
@@ -41,6 +41,7 @@ export const whiteLabelPaidMediaWhereToStartResource: ResourcePost = {
 <h2>Build a Six-Month Media Plan Before Launching</h2>
 <p>A six-month media plan creates a shared operating picture for the agency, the client, and the white label partner. It connects budget and channel recommendations to realistic expectations for leads, deals, and return.</p>
 <p>The plan also makes the assumptions visible. Instead of promising instant results, the team can show what needs to happen across the full funnel, what will be measured, and how the program will be adjusted as real performance data comes in.</p>
+<p>Keep the client's media budget separate from your agency's service fee. Before sending a proposal, use this <a href="/resources/pricing-white-label-paid-media">guide to pricing white label PPC for a healthy agency margin</a> to account for partner fees, tools, and your team's delivery time.</p>
 <p>Think of it like preparing a car for a race. Buying fuel and pressing the accelerator will not help if the engine, tires, or steering are not ready. Paid media can create speed, but the rest of the client's digital and sales system needs to be race ready too.</p>
 <h2>Who Owns What in a White Label Partnership?</h2>
 <p>Clear ownership protects the client experience.</p>

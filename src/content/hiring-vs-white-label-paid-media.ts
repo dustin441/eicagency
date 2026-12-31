@@ -5,7 +5,7 @@ export const hiringVsWhiteLabelResource = {
   description:
     'Thinking about hiring a media buyer for your agency? Learn the hidden costs of in-house paid media and when white labeling makes more sense for your clients.',
   publishedAt: '2026-10-15T12:00:00.000Z',
-  updatedAt: '2026-10-21T12:00:00.000Z',
+  updatedAt: '2026-12-31T18:00:00.000Z',
   imageUrl: '/resources/assets/hiring-vs-white-label-paid-media.svg',
   imageAltText: 'Hire vs. white label paid media — EIC Agency podcast',
   categories: [],
@@ -95,6 +95,7 @@ export const hiringVsWhiteLabelResource = {
 <p>If your agency is still defining how the service should work, start with this guide to <a href="/resources/agencies-adding-paid-media">offering white label paid media without hiring a team</a>. Before onboarding the first account, use the <a href="/resources/5-things-before-running-ads">paid-advertising readiness checklist</a> to surface gaps in measurement, creative, budget, and lead follow-up.</p>
 <h2>Make the Decision With the Full Picture</h2>
 <p>Choosing between hiring a media buyer and white labeling paid media is one of the more important growth decisions an agency owner will make. The right answer depends on your client volume, resources and long-term goals. Whichever way you go, make sure you're comparing the full cost of each option, not just a salary against a service fee.</p>
+<p>Once you have the delivery costs, use the <a href="/resources/pricing-white-label-paid-media">white label PPC pricing formula and worked example</a> to set a client fee that accounts for your team's time as well as the partner's fee.</p>
 <p>If partnering is the better fit, review how EIC's <a href="/white-label-ppc-management">white label PPC fulfillment</a> supports strategy, execution, creative, reporting, and optimization behind your agency's brand. Compare the channel-specific work in <a href="/white-label-google-ads-management">Google Ads management</a> and <a href="/white-label-meta-ads-management">Meta Ads management</a> to identify which delivery responsibilities your team would otherwise need to hire for.</p>
 <p>Want to go deeper? Watch the full episode of the EIC Podcast to hear Mike and Dustin walk through each of these considerations in detail, and visit our blog for more insights on white label paid media and agency growth.</p>
 <p><a href="https://youtu.be/eGUwBX18V-Q" target="_blank" rel="noopener noreferrer">Watch the full episode on YouTube</a></p>
